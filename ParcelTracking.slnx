@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/ParcelTracking.Api/ParcelTracking.Api.csproj" />
+  <Project Path="src/ParcelTracking.Application/ParcelTracking.Application.csproj" Id="9bf4db50-5db1-4c60-9b41-3b84943ecd3c" />
+  <Project Path="src/ParcelTracking.Domain/ParcelTracking.Domain.csproj" Id="e9841774-0b5e-4e85-aca4-9556c0acb81c" />
+  <Project Path="src/ParcelTracking.Infrastructure/ParcelTracking.Infrastructure.csproj" Id="d150f452-3d5d-4ba4-9367-5c76b02828a6" />
+</Solution>
