@@ -1,15 +1,22 @@
-using Microsoft.AspNetCore.OpenApi;
-using Scalar.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
+using ParcelTracking.Api.Authentication;
 using ParcelTracking.Infrastructure.Data;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// EF Core
 builder.Services.AddDbContext<ParcelTrackingDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddControllers();
+// Authentication
+builder.Services.AddAuthentication("ApiKey")
+    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+        "ApiKey", options => { });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -22,7 +29,38 @@ builder.Services.AddOpenApi(options =>
             Description = "A carrier-style parcel tracking REST API"
         };
     });
+
+    options.AddDocumentTransformer((document, context, ct) =>
+    {
+        var securitySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+        {
+            ["ApiKey"] = new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.ApiKey,
+                Name = "X-Api-Key",
+                In = ParameterLocation.Header,
+                Description = "API key passed in the X-Api-Key header"
+            }
+        };
+
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes = securitySchemes;
+
+        var apiKeyReference = new OpenApiSecuritySchemeReference("ApiKey", document);
+
+        var securityRequirement = new OpenApiSecurityRequirement
+        {
+            { apiKeyReference, new List<string>() }
+        };
+
+        document.Security?.Add(securityRequirement);
+
+        return Task.CompletedTask;
+    });
 });
+
+// Controllers
+builder.Services.AddControllers();
 
 var app = builder.Build();
 
@@ -33,8 +71,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
