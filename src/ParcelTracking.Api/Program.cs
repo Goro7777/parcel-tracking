@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.OpenApi;
+using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using ParcelTracking.Infrastructure.Data;
 
@@ -8,8 +10,19 @@ builder.Services.AddDbContext<ParcelTrackingDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer(async (document, context, cancellationToken) =>
+    {
+        document.Info = new()
+        {
+            Title = "Parcel Tracking API",
+            Version = "v1",
+            Description = "A carrier-style parcel tracking REST API"
+        };
+    });
+});
 
 var app = builder.Build();
 
@@ -17,6 +30,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
