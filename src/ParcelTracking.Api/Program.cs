@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
+using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
 using Scalar.AspNetCore;
 
@@ -10,6 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 // EF Core
 builder.Services.AddDbContext<ParcelTrackingDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Register services
+builder.Services.AddScoped<IAddressService, AddressService>();
 
 // Authentication
 builder.Services.AddAuthentication("ApiKey")
