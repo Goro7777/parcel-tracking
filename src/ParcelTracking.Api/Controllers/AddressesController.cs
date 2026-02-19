@@ -73,7 +73,12 @@ public class AddressesController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { message = ex.Message });
+            return Conflict(new ProblemDetails
+            {
+                Status = 409,
+                Title = "Conflict",
+                Detail = ex.Message
+            });
         }
     }
 }

@@ -106,13 +106,13 @@ public class AddressService : IAddressService
             return false;
 
         // Check referential integrity
-        var isReferenced = await _db.Parcels
-            .AnyAsync(p => p.ShipperAddressId == id || p.RecipientAddressId == id);
+        var parcelCount = await _db.Parcels
+            .CountAsync(p => p.ShipperAddressId == id || p.RecipientAddressId == id);
 
-        if (isReferenced)
+        if (parcelCount > 0)
         {
             throw new InvalidOperationException(
-                "Cannot delete address. It is referenced by existing parcels.");
+                $"Cannot delete address. It is referenced by {parcelCount} parcel(s).");
         }
 
         _db.Addresses.Remove(address);
