@@ -1,7 +1,9 @@
+using ParcelTracking.Domain.Enums;
+
 namespace ParcelTracking.Application.DTOs.Parcels;
 
 public class WeightDto
 {
     public decimal Value { get; set; }
-    public string Unit { get; set; } = string.Empty; // "kg", "lb"
+    public WeightUnit Unit { get; set; }
 }

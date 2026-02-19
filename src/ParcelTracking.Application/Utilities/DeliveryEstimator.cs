@@ -1,17 +1,19 @@
+using ParcelTracking.Domain.Enums;
+
 namespace ParcelTracking.Application.Utilities;
 
 public static class DeliveryEstimator
 {
-    private static readonly Dictionary<string, int> TransitDays = new()
+    private static readonly Dictionary<ServiceType, int> TransitDays = new()
     {
-        ["Standard"] = 7,
-        ["Express"] = 3,
-        ["Overnight"] = 1,
-        ["Economy"] = 10
+        [ServiceType.Standard] = 7,
+        [ServiceType.Express] = 3,
+        [ServiceType.Overnight] = 1,
+        [ServiceType.Economy] = 10
     };
 
     public static DateTime EstimateDeliveryDate(
-        string serviceType,
+        ServiceType serviceType,
         DateTime registrationDate)
     {
         var days = TransitDays.GetValueOrDefault(serviceType, 7);

@@ -1,3 +1,5 @@
+using ParcelTracking.Domain.Enums;
+
 namespace ParcelTracking.Application.DTOs.Parcels;
 
 public class ParcelResponse
@@ -6,8 +8,8 @@ public class ParcelResponse
     public string TrackingNumber { get; set; } = string.Empty;
     public int ShipperAddressId { get; set; }
     public int RecipientAddressId { get; set; }
-    public string ServiceType { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
+    public ServiceType ServiceType { get; set; }
+    public ParcelStatus Status { get; set; }
     public string Description { get; set; } = string.Empty;
     public WeightDto Weight { get; set; } = null!;
     public DimensionsDto Dimensions { get; set; } = null!;

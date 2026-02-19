@@ -1,3 +1,5 @@
+using ParcelTracking.Domain.Enums;
+
 namespace ParcelTracking.Application.DTOs.Parcels;
 
 public class ContentItemDto
@@ -8,6 +10,6 @@ public class ContentItemDto
     public decimal UnitValue { get; set; }
     public string Currency { get; set; } = "USD";             // ISO 4217
     public decimal Weight { get; set; }
-    public string WeightUnit { get; set; } = string.Empty;    // "kg", "lb"
+    public WeightUnit WeightUnit { get; set; }
     public string CountryOfOrigin { get; set; } = string.Empty; // ISO 3166-1 alpha-2
 }

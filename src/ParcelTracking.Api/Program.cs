@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -15,6 +16,7 @@ builder.Services.AddDbContext<ParcelTrackingDbContext>(options =>
 
 // Register services
 builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IParcelService, ParcelService>();
 
 // Authentication
 builder.Services.AddAuthentication("ApiKey")
@@ -65,7 +67,11 @@ builder.Services.AddOpenApi(options =>
 });
 
 // Controllers
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 var app = builder.Build();
 
