@@ -4,6 +4,7 @@ using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
+using ParcelTracking.Infrastructure.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
