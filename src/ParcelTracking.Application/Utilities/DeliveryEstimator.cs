@@ -12,12 +12,13 @@ public static class DeliveryEstimator
         [ServiceType.Economy] = 10
     };
 
-    public static DateTime EstimateDeliveryDate(
+    public static DateTimeOffset EstimateDeliveryDate(
         ServiceType serviceType,
-        DateTime registrationDate)
+        DateTimeOffset registrationDate)
     {
         var days = TransitDays.GetValueOrDefault(serviceType, 7);
-        return AddBusinessDays(registrationDate, days);
+        var resultDate = AddBusinessDays(registrationDate.DateTime, days);
+        return new DateTimeOffset(resultDate, TimeSpan.Zero);
     }
 
     private static DateTime AddBusinessDays(DateTime start, int days)

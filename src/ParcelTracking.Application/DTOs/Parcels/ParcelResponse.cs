@@ -15,6 +15,6 @@ public class ParcelResponse
     public DimensionsDto Dimensions { get; set; } = null!;
     public DeclaredValueDto DeclaredValue { get; set; } = null!;
     public List<ContentItemDto> ContentItems { get; set; } = new();
-    public DateTime EstimatedDeliveryDate { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTimeOffset EstimatedDeliveryDate { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }

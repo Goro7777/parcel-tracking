@@ -45,9 +45,9 @@ public class ParcelService : IParcelService
         // Step 3: Calculate estimated delivery
         var now = DateTimeOffset.UtcNow;
         var estimatedDelivery = DeliveryEstimator
-            .EstimateDeliveryDate(request.ServiceType, now.DateTime);
+            .EstimateDeliveryDate(request.ServiceType, now);
 
-        // Step 4: Create the parcel entity
+        // Step 4: Create the parcel entity with initial tracking event
         var parcel = new Parcel
         {
             TrackingNumber = trackingNumber,
@@ -77,31 +77,30 @@ public class ParcelService : IParcelService
                 Weight = ci.Weight,
                 WeightUnit = ci.WeightUnit,
                 CountryOfOrigin = ci.CountryOfOrigin
-            }).ToList()
+            }).ToList(),
+            TrackingEvents = new List<TrackingEvent>
+            {
+                new TrackingEvent
+                {
+                    EventType = EventType.LabelCreated,
+                    Description = "Label created, shipment information sent to carrier",
+                    Timestamp = now,
+                    LocationCity = null,
+                    LocationState = null,
+                    LocationCountry = null
+                }
+            }
         };
 
-        // Step 5: Create the initial tracking event
-        var trackingEvent = new TrackingEvent
-        {
-            ParcelId = parcel.Id,
-            EventType = EventType.LabelCreated,
-            Description = "Label created, shipment information sent to carrier",
-            Timestamp = now,
-            LocationCity = null,
-            LocationState = null,
-            LocationCountry = null
-        };
-
-        // Step 6: Persist both in a single transaction
+        // Step 5: Persist parcel and related entities in a single transaction
         _db.Parcels.Add(parcel);
-        _db.TrackingEvents.Add(trackingEvent);
         await _db.SaveChangesAsync();
 
         _logger.LogInformation(
             "Registered parcel {TrackingNumber} with ID {ParcelId}",
             parcel.TrackingNumber, parcel.Id);
 
-        // Step 7: Return the response
+        // Step 6: Return the response
         return MapToResponse(parcel);
     }
 
@@ -144,8 +143,8 @@ public class ParcelService : IParcelService
                 WeightUnit = ci.WeightUnit,
                 CountryOfOrigin = ci.CountryOfOrigin
             }).ToList(),
-            EstimatedDeliveryDate = parcel.EstimatedDeliveryDate?.DateTime ?? DateTime.MinValue,
-            CreatedAt = parcel.CreatedAt.DateTime
+            EstimatedDeliveryDate = parcel.EstimatedDeliveryDate ?? DateTimeOffset.MinValue,
+            CreatedAt = parcel.CreatedAt
         };
     }
 }
