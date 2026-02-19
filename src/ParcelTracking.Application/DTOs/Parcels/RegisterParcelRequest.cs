@@ -1,0 +1,13 @@
+namespace ParcelTracking.Application.DTOs.Parcels;
+
+public class RegisterParcelRequest
+{
+    public int ShipperAddressId { get; set; }
+    public int RecipientAddressId { get; set; }
+    public string ServiceType { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public WeightDto Weight { get; set; } = null!;
+    public DimensionsDto Dimensions { get; set; } = null!;
+    public DeclaredValueDto DeclaredValue { get; set; } = null!;
+    public List<ContentItemDto> ContentItems { get; set; } = new();
+}
