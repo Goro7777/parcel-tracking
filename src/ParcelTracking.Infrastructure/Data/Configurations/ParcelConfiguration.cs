@@ -17,6 +17,18 @@ public class ParcelConfiguration : IEntityTypeConfiguration<Parcel>
         builder.HasIndex(p => p.TrackingNumber)
             .IsUnique();
 
+        builder.Property(p => p.TrackingNumber)
+            .HasMaxLength(15)
+            .IsRequired();
+
+        builder.Property(p => p.ServiceType)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(p => p.Status)
+            .HasMaxLength(30)
+            .IsRequired();
+
         // Shipper address (many-to-one)
         builder.HasOne(p => p.ShipperAddress)
             .WithMany()

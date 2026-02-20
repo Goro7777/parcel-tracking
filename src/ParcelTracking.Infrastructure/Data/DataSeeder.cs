@@ -1,6 +1,7 @@
 using Bogus;
 using Microsoft.EntityFrameworkCore;
 using ParcelTracking.Application.Data;
+using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 
@@ -38,8 +39,7 @@ public static class DataSeeder
 
         // 2. Generate 200 parcels
         var parcelFaker = new Faker<Parcel>()
-            .RuleFor(p => p.TrackingNumber, f =>
-                $"PKG-{baseDate.AddDays(-f.Random.Int(1, 30)):yyyyMMdd}-{f.Random.AlphaNumeric(6).ToUpper()}")
+            .RuleFor(p => p.TrackingNumber, f => TrackingNumberGenerator.Generate())
             .RuleFor(p => p.Description, f => f.Commerce.ProductName())
             .RuleFor(p => p.ServiceType, f => f.PickRandom<ServiceType>())
             .RuleFor(p => p.Status, f => f.PickRandom<ParcelStatus>())

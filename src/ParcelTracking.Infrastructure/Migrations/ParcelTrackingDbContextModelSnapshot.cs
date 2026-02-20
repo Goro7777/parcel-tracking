@@ -181,18 +181,20 @@ namespace ParcelTracking.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("ServiceType")
+                        .HasMaxLength(20)
                         .HasColumnType("integer");
 
                     b.Property<int>("ShipperAddressId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Status")
+                        .HasMaxLength(30)
                         .HasColumnType("integer");
 
                     b.Property<string>("TrackingNumber")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
