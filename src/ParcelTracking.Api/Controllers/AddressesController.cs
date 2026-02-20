@@ -21,7 +21,7 @@ public class AddressesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedResult<AddressResponse>>> GetAll(
+    public async Task<ActionResult<PagedResult<AddressDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
@@ -30,7 +30,7 @@ public class AddressesController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<AddressResponse>> GetById(int id)
+    public async Task<ActionResult<AddressDto>> GetById(int id)
     {
         var address = await _addressService.GetByIdAsync(id);
 
@@ -41,7 +41,7 @@ public class AddressesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<AddressResponse>> Create(CreateAddressRequest request)
+    public async Task<ActionResult<AddressDto>> Create(CreateAddressRequest request)
     {
         var address = await _addressService.CreateAsync(request);
 
@@ -49,7 +49,7 @@ public class AddressesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<AddressResponse>> Update(int id, UpdateAddressRequest request)
+    public async Task<ActionResult<AddressDto>> Update(int id, UpdateAddressRequest request)
     {
         var address = await _addressService.UpdateAsync(id, request);
 

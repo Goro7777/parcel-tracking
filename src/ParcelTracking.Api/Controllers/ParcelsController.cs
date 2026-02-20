@@ -20,7 +20,7 @@ public class ParcelsController : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ParcelResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ParcelDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Register(RegisterParcelRequest request)

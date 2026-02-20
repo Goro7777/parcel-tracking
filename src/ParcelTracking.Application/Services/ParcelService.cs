@@ -24,7 +24,7 @@ public partial class ParcelService : IParcelService
         _logger = logger;
     }
 
-    public async Task<ParcelResponse> RegisterAsync(RegisterParcelRequest request)
+    public async Task<ParcelDto> RegisterAsync(RegisterParcelRequest request)
     {
         await ValidateAddressesAsync(request);
 
@@ -151,9 +151,9 @@ public partial class ParcelService : IParcelService
         }
     }
 
-    private static ParcelResponse MapToResponse(Parcel parcel)
+    private static ParcelDto MapToResponse(Parcel parcel)
     {
-        return new ParcelResponse
+        return new ParcelDto
         {
             Id = parcel.Id,
             TrackingNumber = parcel.TrackingNumber,

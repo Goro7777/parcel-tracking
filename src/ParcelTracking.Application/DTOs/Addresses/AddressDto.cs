@@ -1,6 +1,6 @@
 namespace ParcelTracking.Application.DTOs.Addresses;
 
-public class AddressResponse
+public class AddressDto
 {
     public int Id { get; set; }
     public string Street1 { get; set; } = string.Empty;

@@ -20,7 +20,7 @@ public class AddressService : IAddressService
         _logger = logger;
     }
 
-    public async Task<PagedResult<AddressResponse>> GetAllAsync(int page = 1, int pageSize = 50)
+    public async Task<PagedResult<AddressDto>> GetAllAsync(int page = 1, int pageSize = 50)
     {
         var totalCount = await _db.Addresses.CountAsync();
 
@@ -31,7 +31,7 @@ public class AddressService : IAddressService
             .Take(pageSize)
             .ToListAsync();
 
-        return new PagedResult<AddressResponse>
+        return new PagedResult<AddressDto>
         {
             Items = addresses.Select(MapToDto).ToList(),
             TotalCount = totalCount,
@@ -40,13 +40,13 @@ public class AddressService : IAddressService
         };
     }
 
-    public async Task<AddressResponse?> GetByIdAsync(int id)
+    public async Task<AddressDto?> GetByIdAsync(int id)
     {
         var address = await _db.Addresses.FindAsync(id);
         return address == null ? null : MapToDto(address);
     }
 
-    public async Task<AddressResponse> CreateAsync(CreateAddressRequest request)
+    public async Task<AddressDto> CreateAsync(CreateAddressRequest request)
     {
         var address = new Address
         {
@@ -73,7 +73,7 @@ public class AddressService : IAddressService
         return MapToDto(address);
     }
 
-    public async Task<AddressResponse?> UpdateAsync(int id, UpdateAddressRequest request)
+    public async Task<AddressDto?> UpdateAsync(int id, UpdateAddressRequest request)
     {
         var address = await _db.Addresses.FindAsync(id);
         if (address == null)
@@ -122,7 +122,7 @@ public class AddressService : IAddressService
         return true;
     }
 
-    private static AddressResponse MapToDto(Address address) => new()
+    private static AddressDto MapToDto(Address address) => new()
     {
         Id = address.Id,
         Street1 = address.Street1,

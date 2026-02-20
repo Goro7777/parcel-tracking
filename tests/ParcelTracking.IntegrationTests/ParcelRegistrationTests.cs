@@ -55,8 +55,8 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         var shipperResponse = await _client.PostAsJsonAsync("/api/addresses", shipperRequest);
         var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
 
-        var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressResponse>();
-        var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressResponse>();
+        var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressDto>();
+        var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>();
 
         var parcelRequest = new RegisterParcelRequest
         {
@@ -89,7 +89,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var parcelResponse = await response.Content.ReadFromJsonAsync<ParcelResponse>(JsonOptions);
+        var parcelResponse = await response.Content.ReadFromJsonAsync<ParcelDto>(JsonOptions);
         Assert.NotNull(parcelResponse);
         Assert.NotNull(parcelResponse.TrackingNumber);
         Assert.Equal(ParcelStatus.LabelCreated, parcelResponse.Status);
@@ -113,7 +113,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         };
 
         var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
-        var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressResponse>();
+        var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>();
 
         var parcelRequest = new RegisterParcelRequest
         {

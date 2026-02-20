@@ -2,7 +2,7 @@ using ParcelTracking.Domain.Enums;
 
 namespace ParcelTracking.Application.DTOs.Parcels;
 
-public class ParcelResponse
+public class ParcelDto
 {
     public int Id { get; set; }
     public string TrackingNumber { get; set; } = string.Empty;
