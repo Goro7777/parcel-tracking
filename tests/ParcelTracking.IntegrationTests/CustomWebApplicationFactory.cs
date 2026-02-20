@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ParcelTracking.Application.Data;
+using ParcelTracking.Infrastructure.Data;
+
+namespace ParcelTracking.IntegrationTests;
+
+public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private const string TestConnectionString = "Host=localhost;Port=5433;Database=parceltracking_test;Username=parcel;Password=parcel123";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureServices(services =>
+        {
+            // Remove the existing DbContext registrations
+            var dbContextDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(DbContextOptions<ParcelTrackingDbContext>));
+            if (dbContextDescriptor != null)
+                services.Remove(dbContextDescriptor);
+
+            var interfaceDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IParcelTrackingDbContext));
+            if (interfaceDescriptor != null)
+                services.Remove(interfaceDescriptor);
+
+            // Add test database
+            services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>(options =>
+                options.UseNpgsql(TestConnectionString));
+        });
+    }
+
+    public async Task InitializeAsync()
+    {
+        // Reset database before tests
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IParcelTrackingDbContext>() as ParcelTrackingDbContext;
+
+        await db!.Database.EnsureDeletedAsync();
+        await db.Database.EnsureCreatedAsync();
+    }
+
+    public new Task DisposeAsync() => Task.CompletedTask;
+}
