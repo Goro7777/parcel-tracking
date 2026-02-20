@@ -1,15 +1,18 @@
-using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
+using System.Text.RegularExpressions;
 
 namespace ParcelTracking.Application.Services;
 
 public partial class ParcelService : IParcelService
 {
+    private const int MaxTrackingNumberRetries = 3;
+
     private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelService> _logger;
 
@@ -27,15 +30,12 @@ public partial class ParcelService : IParcelService
 
         ValidateContentItems(request);
 
-        var trackingNumber = TrackingNumberGenerator.Generate();
-
         var now = DateTimeOffset.UtcNow;
         var estimatedDelivery = DeliveryEstimator
             .EstimateDeliveryDate(request.ServiceType, now);
 
         var parcel = new Parcel
         {
-            TrackingNumber = trackingNumber,
             ShipperAddressId = request.ShipperAddressId,
             RecipientAddressId = request.RecipientAddressId,
             ServiceType = request.ServiceType,
@@ -77,8 +77,25 @@ public partial class ParcelService : IParcelService
             }
         };
 
-        _db.Parcels.Add(parcel);
-        await _db.SaveChangesAsync();
+        for (var attempt = 0; attempt < MaxTrackingNumberRetries; attempt++)
+        {
+            parcel.TrackingNumber = TrackingNumberGenerator.Generate();
+
+            try
+            {
+                _db.Parcels.Add(parcel);
+                await _db.SaveChangesAsync();
+                break;
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException?.Message.Contains("unique") == true)
+            {
+                if (attempt == MaxTrackingNumberRetries - 1)
+                    throw;
+
+                _db.Entry(parcel).State = EntityState.Detached;
+            }
+        }
 
         _logger.LogInformation(
             "Registered parcel {TrackingNumber} with ID {ParcelId}",

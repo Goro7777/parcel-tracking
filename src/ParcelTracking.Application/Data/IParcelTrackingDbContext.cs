@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using ParcelTracking.Domain.Entities;
 
 namespace ParcelTracking.Application.Data;
@@ -14,4 +15,5 @@ public interface IParcelTrackingDbContext
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     int SaveChanges();
+    EntityEntry<T> Entry<T>(T entity) where T : class;
 }
