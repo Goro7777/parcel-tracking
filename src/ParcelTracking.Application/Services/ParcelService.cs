@@ -28,15 +28,17 @@ public class ParcelService : IParcelService
             .FindAsync(request.ShipperAddressId);
 
         if (shipperAddress is null)
-            throw new InvalidOperationException(
-                $"Shipper address {request.ShipperAddressId} not found.");
+            throw new ArgumentException(
+                $"Shipper address with ID {request.ShipperAddressId} not found.",
+                nameof(request.ShipperAddressId));
 
         var recipientAddress = await _db.Addresses
             .FindAsync(request.RecipientAddressId);
 
         if (recipientAddress is null)
-            throw new InvalidOperationException(
-                $"Recipient address {request.RecipientAddressId} not found.");
+            throw new ArgumentException(
+                $"Recipient address with ID {request.RecipientAddressId} not found.",
+                nameof(request.RecipientAddressId));
 
         // Step 2: Generate tracking number
         var trackingNumber = TrackingNumberGenerator.Generate();

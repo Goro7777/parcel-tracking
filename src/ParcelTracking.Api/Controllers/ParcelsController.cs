@@ -31,13 +31,14 @@ public class ParcelsController : ControllerBase
 
             return Created($"/api/parcels/{response.TrackingNumber}", response);
         }
-        catch (InvalidOperationException ex)
+        catch (ArgumentException ex)
         {
             return NotFound(new ProblemDetails
             {
-                Status = 404,
-                Title = "Not Found",
-                Detail = ex.Message
+                Status = StatusCodes.Status404NotFound,
+                Title = "Address Not Found",
+                Detail = ex.Message,
+                Instance = HttpContext.Request.Path
             });
         }
     }
