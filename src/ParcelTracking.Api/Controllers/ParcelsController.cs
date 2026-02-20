@@ -33,13 +33,32 @@ public class ParcelsController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return NotFound(new ProblemDetails
+            // Address validation errors → 404 (resource not found)
+            if (ex.ParamName == nameof(request.ShipperAddressId) ||
+                ex.ParamName == nameof(request.RecipientAddressId))
             {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Address Not Found",
-                Detail = ex.Message,
-                Instance = HttpContext.Request.Path
-            });
+                return NotFound(new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Address Not Found",
+                    Detail = ex.Message,
+                    Instance = HttpContext.Request.Path
+                });
+            }
+
+            // Content item validation errors → 400 (bad request)
+            if (ex.ParamName == nameof(request.ContentItems))
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Invalid Content Items",
+                    Detail = ex.Message,
+                    Instance = HttpContext.Request.Path
+                });
+            }
+
+            throw;
         }
     }
 }

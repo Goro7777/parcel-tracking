@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Parcels;
@@ -8,7 +8,7 @@ using ParcelTracking.Domain.Enums;
 
 namespace ParcelTracking.Application.Services;
 
-public class ParcelService : IParcelService
+public partial class ParcelService : IParcelService
 {
     private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelService> _logger;
@@ -23,32 +23,16 @@ public class ParcelService : IParcelService
 
     public async Task<ParcelResponse> RegisterAsync(RegisterParcelRequest request)
     {
-        // Step 1: Validate that referenced addresses exist
-        var shipperAddress = await _db.Addresses
-            .FindAsync(request.ShipperAddressId);
+        await ValidateAddressesAsync(request);
 
-        if (shipperAddress is null)
-            throw new ArgumentException(
-                $"Shipper address with ID {request.ShipperAddressId} not found.",
-                nameof(request.ShipperAddressId));
+        ValidateContentItems(request);
 
-        var recipientAddress = await _db.Addresses
-            .FindAsync(request.RecipientAddressId);
-
-        if (recipientAddress is null)
-            throw new ArgumentException(
-                $"Recipient address with ID {request.RecipientAddressId} not found.",
-                nameof(request.RecipientAddressId));
-
-        // Step 2: Generate tracking number
         var trackingNumber = TrackingNumberGenerator.Generate();
 
-        // Step 3: Calculate estimated delivery
         var now = DateTimeOffset.UtcNow;
         var estimatedDelivery = DeliveryEstimator
             .EstimateDeliveryDate(request.ServiceType, now);
 
-        // Step 4: Create the parcel entity with initial tracking event
         var parcel = new Parcel
         {
             TrackingNumber = trackingNumber,
@@ -93,7 +77,6 @@ public class ParcelService : IParcelService
             }
         };
 
-        // Step 5: Persist parcel and related entities in a single transaction
         _db.Parcels.Add(parcel);
         await _db.SaveChangesAsync();
 
@@ -101,8 +84,54 @@ public class ParcelService : IParcelService
             "Registered parcel {TrackingNumber} with ID {ParcelId}",
             parcel.TrackingNumber, parcel.Id);
 
-        // Step 6: Return the response
         return MapToResponse(parcel);
+    }
+
+    private async Task ValidateAddressesAsync(RegisterParcelRequest request)
+    {
+        var shipperAddress = await _db.Addresses
+            .FindAsync(request.ShipperAddressId);
+
+        if (shipperAddress is null)
+            throw new ArgumentException(
+                $"Shipper address with ID {request.ShipperAddressId} not found.",
+                nameof(request.ShipperAddressId));
+
+        var recipientAddress = await _db.Addresses
+            .FindAsync(request.RecipientAddressId);
+
+        if (recipientAddress is null)
+            throw new ArgumentException(
+                $"Recipient address with ID {request.RecipientAddressId} not found.",
+                nameof(request.RecipientAddressId));
+    }
+
+    private static void ValidateContentItems(RegisterParcelRequest request)
+    {
+        var hsCodeRegex = new Regex(@"^\d{4}\.\d{2}$");
+
+        if (request.ContentItems is null || request.ContentItems.Count == 0)
+            throw new ArgumentException(
+                "At least one content item must be declared for customs compliance.",
+                nameof(request.ContentItems));
+
+        foreach (var item in request.ContentItems)
+        {
+            if (!hsCodeRegex.IsMatch(item.HsCode))
+                throw new ArgumentException(
+                    $"HS code '{item.HsCode}' does not match the required format XXXX.XX.",
+                    nameof(request.ContentItems));
+
+            if (item.Quantity <= 0)
+                throw new ArgumentException(
+                    $"Content item '{item.Description}' must have a quantity greater than zero.",
+                    nameof(request.ContentItems));
+
+            if (item.CountryOfOrigin.Length != 2)
+                throw new ArgumentException(
+                    $"Country of origin '{item.CountryOfOrigin}' must be a 2-letter ISO 3166-1 alpha-2 code.",
+                    nameof(request.ContentItems));
+        }
     }
 
     private static ParcelResponse MapToResponse(Parcel parcel)
