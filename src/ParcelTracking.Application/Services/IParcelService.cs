@@ -6,4 +6,5 @@ public interface IParcelService
 {
     Task<ParcelDto> RegisterAsync(RegisterParcelRequest request);
     Task<ParcelDto?> GetByIdAsync(int id);
+    Task<ParcelTrackingDto?> GetByTrackingNumberAsync(string trackingNumber);
 }
