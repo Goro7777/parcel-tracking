@@ -1,6 +1,6 @@
 using ParcelTracking.Domain.Enums;
 
-namespace ParcelTracking.Application.Utilities;
+namespace ParcelTracking.Application.Helpers;
 
 public static class DeliveryEstimator
 {

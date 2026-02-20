@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using ParcelTracking.Application.Data;
 using ParcelTracking.Domain.Entities;
 
 namespace ParcelTracking.Infrastructure.Data;
 
-public class ParcelTrackingDbContext : DbContext
+public class ParcelTrackingDbContext : DbContext, IParcelTrackingDbContext
 {
     public ParcelTrackingDbContext(DbContextOptions<ParcelTrackingDbContext> options)
         : base(options)

@@ -1,5 +1,6 @@
 using Bogus;
 using Microsoft.EntityFrameworkCore;
+using ParcelTracking.Application.Data;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 
@@ -7,7 +8,7 @@ namespace ParcelTracking.Infrastructure.Data;
 
 public static class DataSeeder
 {
-    public static async Task SeedAsync(ParcelTrackingDbContext db)
+    public static async Task SeedAsync(IParcelTrackingDbContext db)
     {
         if (await db.Parcels.AnyAsync())
             return; // Already seeded

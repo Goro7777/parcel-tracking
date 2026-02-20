@@ -1,21 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Parcels;
-using ParcelTracking.Application.Services;
-using ParcelTracking.Application.Utilities;
+using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
-using ParcelTracking.Infrastructure.Data;
 
-namespace ParcelTracking.Infrastructure.Services;
+namespace ParcelTracking.Application.Services;
 
 public class ParcelService : IParcelService
 {
-    private readonly ParcelTrackingDbContext _db;
+    private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelService> _logger;
 
     public ParcelService(
-        ParcelTrackingDbContext db,
+        IParcelTrackingDbContext db,
         ILogger<ParcelService> logger)
     {
         _db = db;

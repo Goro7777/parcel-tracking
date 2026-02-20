@@ -3,15 +3,15 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
+using ParcelTracking.Application.Data;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
-using ParcelTracking.Infrastructure.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // EF Core
-builder.Services.AddDbContext<ParcelTrackingDbContext>(options =>
+builder.Services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Register services
@@ -80,7 +80,7 @@ if (args.Contains("--seed"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider
-        .GetRequiredService<ParcelTrackingDbContext>();
+        .GetRequiredService<IParcelTrackingDbContext>();
     await DataSeeder.SeedAsync(db);
     Console.WriteLine("Database seeded successfully.");
     return;

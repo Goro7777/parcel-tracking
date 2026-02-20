@@ -1,4 +1,4 @@
-namespace ParcelTracking.Application.Utilities;
+namespace ParcelTracking.Application.Helpers;
 
 public static class TrackingNumberGenerator
 {
