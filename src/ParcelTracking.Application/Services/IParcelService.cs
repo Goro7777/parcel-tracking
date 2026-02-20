@@ -5,4 +5,5 @@ namespace ParcelTracking.Application.Services;
 public interface IParcelService
 {
     Task<ParcelDto> RegisterAsync(RegisterParcelRequest request);
+    Task<ParcelDto?> GetByIdAsync(int id);
 }

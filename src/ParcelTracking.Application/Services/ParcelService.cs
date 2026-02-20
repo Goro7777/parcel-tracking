@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
+using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
@@ -101,7 +102,24 @@ public partial class ParcelService : IParcelService
             "Registered parcel {TrackingNumber} with ID {ParcelId}",
             parcel.TrackingNumber, parcel.Id);
 
-        return MapToResponse(parcel);
+        // Re-query with addresses in a single query
+        var savedParcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .FirstOrDefaultAsync(p => p.Id == parcel.Id);
+
+        return MapToParcelDto(savedParcel!);
+    }
+
+    public async Task<ParcelDto?> GetByIdAsync(int id)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        return parcel == null ? null : MapToParcelDto(parcel);
     }
 
     private async Task ValidateAddressesAsync(RegisterParcelRequest request)
@@ -151,14 +169,14 @@ public partial class ParcelService : IParcelService
         }
     }
 
-    private static ParcelDto MapToResponse(Parcel parcel)
+    private static ParcelDto MapToParcelDto(Parcel parcel)
     {
         return new ParcelDto
         {
             Id = parcel.Id,
             TrackingNumber = parcel.TrackingNumber,
-            ShipperAddressId = parcel.ShipperAddressId,
-            RecipientAddressId = parcel.RecipientAddressId,
+            ShipperAddress = MapToAddressDto(parcel.ShipperAddress),
+            RecipientAddress = MapToAddressDto(parcel.RecipientAddress),
             ServiceType = parcel.ServiceType,
             Status = parcel.Status,
             Description = parcel.Description ?? string.Empty,
@@ -179,19 +197,44 @@ public partial class ParcelService : IParcelService
                 Amount = parcel.DeclaredValue,
                 Currency = parcel.Currency
             },
-            ContentItems = parcel.ContentItems.Select(ci => new ContentItemDto
-            {
-                HsCode = ci.HsCode,
-                Description = ci.Description,
-                Quantity = ci.Quantity,
-                UnitValue = ci.UnitValue,
-                Currency = ci.Currency,
-                Weight = ci.Weight,
-                WeightUnit = ci.WeightUnit,
-                CountryOfOrigin = ci.CountryOfOrigin
-            }).ToList(),
+            ContentItems = parcel.ContentItems.Select(MapToContentItemDto).ToList(),
             EstimatedDeliveryDate = parcel.EstimatedDeliveryDate ?? DateTimeOffset.MinValue,
+            DeliveredAt = parcel.ActualDeliveryDate,
             CreatedAt = parcel.CreatedAt
+        };
+    }
+
+    private static AddressDto MapToAddressDto(Address address)
+    {
+        return new AddressDto
+        {
+            Id = address.Id,
+            Street1 = address.Street1,
+            Street2 = address.Street2,
+            City = address.City,
+            State = address.State,
+            PostalCode = address.PostalCode,
+            CountryCode = address.CountryCode,
+            IsResidential = address.IsResidential,
+            ContactName = address.ContactName,
+            CompanyName = address.CompanyName,
+            Phone = address.Phone,
+            Email = address.Email
+        };
+    }
+
+    private static ContentItemDto MapToContentItemDto(ParcelContentItem item)
+    {
+        return new ContentItemDto
+        {
+            HsCode = item.HsCode,
+            Description = item.Description,
+            Quantity = item.Quantity,
+            UnitValue = item.UnitValue,
+            Currency = item.Currency,
+            Weight = item.Weight,
+            WeightUnit = item.WeightUnit,
+            CountryOfOrigin = item.CountryOfOrigin
         };
     }
 }
