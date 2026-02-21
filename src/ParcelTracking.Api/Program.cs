@@ -18,6 +18,9 @@ builder.Services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IParcelService, ParcelService>();
 
+// Problem Details (RFC 7807)
+builder.Services.AddProblemDetails();
+
 // Authentication
 builder.Services.AddAuthentication("ApiKey")
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
@@ -92,6 +95,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseAuthentication();
 app.UseAuthorization();
