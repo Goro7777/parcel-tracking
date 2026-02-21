@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
+using ParcelTracking.Api.Responses.Parcels;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -17,6 +19,25 @@ public class ParcelsController : ControllerBase
     {
         _parcelService = parcelService;
         _logger = logger;
+    }
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var parcel = await _parcelService.GetByIdAsync(id);
+
+        if (parcel is null)
+        {
+            return Problem(
+                detail: $"No parcel exists with ID '{id}'.",
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var response = MapToDetailResponse(parcel);
+        return Ok(response);
     }
 
     [HttpPost]
@@ -60,5 +81,61 @@ public class ParcelsController : ControllerBase
 
             throw;
         }
+    }
+
+    private static ParcelDetailResponse MapToDetailResponse(ParcelDto dto)
+    {
+        return new ParcelDetailResponse
+        {
+            Id = dto.Id,
+            TrackingNumber = dto.TrackingNumber,
+            Status = dto.Status,
+            Weight = dto.Weight.Value,
+            WeightUnit = dto.Weight.Unit,
+            Description = dto.Description,
+            ShipperAddress = MapToAddressResponse(dto.ShipperAddress),
+            RecipientAddress = MapToAddressResponse(dto.RecipientAddress),
+            ContentItems = dto.ContentItems.Select(MapToContentItemResponse).ToList(),
+            CreatedAt = dto.CreatedAt,
+            DeliveredAt = dto.DeliveredAt,
+            DaysInTransit = CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
+            IsDelivered = dto.Status == ParcelTracking.Domain.Enums.ParcelStatus.Delivered
+        };
+    }
+
+    private static AddressResponse MapToAddressResponse(AddressDto dto)
+    {
+        return new AddressResponse
+        {
+            Id = dto.Id,
+            Street1 = dto.Street1,
+            City = dto.City,
+            State = dto.State,
+            PostalCode = dto.PostalCode,
+            CountryCode = dto.CountryCode,
+            ContactName = dto.ContactName,
+            Phone = dto.Phone
+        };
+    }
+
+    private static ContentItemResponse MapToContentItemResponse(ContentItemDto dto)
+    {
+        return new ContentItemResponse
+        {
+            HsCode = dto.HsCode,
+            Description = dto.Description,
+            Quantity = dto.Quantity,
+            UnitValue = dto.UnitValue,
+            Currency = dto.Currency,
+            Weight = dto.Weight,
+            WeightUnit = dto.WeightUnit,
+            CountryOfOrigin = dto.CountryOfOrigin
+        };
+    }
+
+    private static int CalculateDaysInTransit(DateTimeOffset createdAt, DateTimeOffset? deliveredAt)
+    {
+        var endDate = deliveredAt ?? DateTimeOffset.UtcNow;
+        return (int)(endDate - createdAt).TotalDays;
     }
 }
