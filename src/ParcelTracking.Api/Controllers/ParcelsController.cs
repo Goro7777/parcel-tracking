@@ -27,7 +27,7 @@ public class ParcelsController : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<ActionResult<ParcelDetailResponse>> GetById(int id)
     {
         try
         {
@@ -45,14 +45,15 @@ public class ParcelsController : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ParcelDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Register(RegisterParcelRequest request)
+    public async Task<ActionResult<ParcelDetailResponse>> Register(RegisterParcelRequest request)
     {
         try
         {
-            var response = await _parcelService.RegisterAsync(request);
+            var parcel = await _parcelService.RegisterAsync(request);
+            var response = MapToDetailResponse(parcel);
 
             return Created($"/api/parcels/{response.TrackingNumber}", response);
         }

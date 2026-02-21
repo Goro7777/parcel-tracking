@@ -25,7 +25,7 @@ public class TrackingController : ControllerBase
     [HttpGet("{trackingNumber}")]
     [ProducesResponseType(typeof(TrackingResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetByTrackingNumber(string trackingNumber)
+    public async Task<ActionResult<TrackingResponse>> GetByTrackingNumber(string trackingNumber)
     {
         try
         {
