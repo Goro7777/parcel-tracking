@@ -5,6 +5,7 @@ using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
+using ParcelTracking.Application.Helpers;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -92,8 +93,8 @@ public class ParcelsController : ControllerBase
             ContentItems = dto.ContentItems.Select(MapToContentItemResponse).ToList(),
             CreatedAt = dto.CreatedAt,
             DeliveredAt = dto.DeliveredAt,
-            DaysInTransit = CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
-            IsDelivered = dto.Status == ParcelTracking.Domain.Enums.ParcelStatus.Delivered
+            DaysInTransit = ParcelCalculations.CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
+            IsDelivered = ParcelCalculations.IsDelivered(dto.Status)
         };
     }
 
@@ -126,11 +127,5 @@ public class ParcelsController : ControllerBase
             WeightUnit = dto.WeightUnit,
             CountryOfOrigin = dto.CountryOfOrigin
         };
-    }
-
-    private static int CalculateDaysInTransit(DateTimeOffset createdAt, DateTimeOffset? deliveredAt)
-    {
-        var endDate = deliveredAt ?? DateTimeOffset.UtcNow;
-        return (int)(endDate - createdAt).TotalDays;
     }
 }

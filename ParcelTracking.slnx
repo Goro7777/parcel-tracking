@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/tests/">
     <Project Path="tests/ParcelTracking.IntegrationTests/ParcelTracking.IntegrationTests.csproj" />
+    <Project Path="tests/ParcelTracking.UnitTests/ParcelTracking.UnitTests.csproj" />
   </Folder>
   <Project Path="src/ParcelTracking.Api/ParcelTracking.Api.csproj" />
   <Project Path="src/ParcelTracking.Application/ParcelTracking.Application.csproj" Id="9bf4db50-5db1-4c60-9b41-3b84943ecd3c" />

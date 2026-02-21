@@ -3,6 +3,7 @@ using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Domain.Exceptions;
+using ParcelTracking.Application.Helpers;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -57,14 +58,8 @@ public class TrackingController : ControllerBase
             WeightUnit = dto.WeightUnit,
             ShippedAt = dto.CreatedAt,
             DeliveredAt = dto.DeliveredAt,
-            DaysInTransit = CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
-            IsDelivered = dto.Status == ParcelTracking.Domain.Enums.ParcelStatus.Delivered
+            DaysInTransit = ParcelCalculations.CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
+            IsDelivered = ParcelCalculations.IsDelivered(dto.Status)
         };
-    }
-
-    private static int CalculateDaysInTransit(DateTimeOffset createdAt, DateTimeOffset? deliveredAt)
-    {
-        var endDate = deliveredAt ?? DateTimeOffset.UtcNow;
-        return (int)(endDate - createdAt).TotalDays;
     }
 }
