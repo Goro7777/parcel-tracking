@@ -3,6 +3,7 @@ using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
+using ParcelTracking.Api.Responses.Addresses;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -109,6 +110,7 @@ public class ParcelsController : ControllerBase
         {
             Id = dto.Id,
             Street1 = dto.Street1,
+            Street2 = dto.Street2,
             City = dto.City,
             State = dto.State,
             PostalCode = dto.PostalCode,

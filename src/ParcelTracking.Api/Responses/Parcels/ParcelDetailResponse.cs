@@ -1,4 +1,5 @@
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Api.Responses.Addresses;
 
 namespace ParcelTracking.Api.Responses.Parcels;
 
