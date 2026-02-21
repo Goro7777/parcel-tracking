@@ -149,17 +149,13 @@ public partial class ParcelService : IParcelService
             .FindAsync(request.ShipperAddressId);
 
         if (shipperAddress is null)
-            throw new ArgumentException(
-                $"Shipper address with ID {request.ShipperAddressId} not found.",
-                nameof(request.ShipperAddressId));
+            throw new AddressNotFoundException(request.ShipperAddressId);
 
         var recipientAddress = await _db.Addresses
             .FindAsync(request.RecipientAddressId);
 
         if (recipientAddress is null)
-            throw new ArgumentException(
-                $"Recipient address with ID {request.RecipientAddressId} not found.",
-                nameof(request.RecipientAddressId));
+            throw new AddressNotFoundException(request.RecipientAddressId);
     }
 
     private static void ValidateContentItems(RegisterParcelRequest request)

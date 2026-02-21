@@ -55,31 +55,22 @@ public class ParcelsController : ControllerBase
 
             return Created($"/api/parcels/{response.TrackingNumber}", response);
         }
+        catch (AddressNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Address Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
         catch (ArgumentException ex)
         {
-            // Address validation errors → 404 (resource not found)
-            if (ex.ParamName == nameof(request.ShipperAddressId) ||
-                ex.ParamName == nameof(request.RecipientAddressId))
-            {
-                return NotFound(new ProblemDetails
-                {
-                    Status = StatusCodes.Status404NotFound,
-                    Title = "Address Not Found",
-                    Detail = ex.Message,
-                    Instance = HttpContext.Request.Path
-                });
-            }
-
             // Content item validation errors → 400 (bad request)
             if (ex.ParamName == nameof(request.ContentItems))
             {
-                return BadRequest(new ProblemDetails
-                {
-                    Status = StatusCodes.Status400BadRequest,
-                    Title = "Invalid Content Items",
-                    Detail = ex.Message,
-                    Instance = HttpContext.Request.Path
-                });
+                return Problem(
+                    detail: ex.Message,
+                    title: "Invalid Content Items",
+                    statusCode: StatusCodes.Status400BadRequest);
             }
 
             throw;
