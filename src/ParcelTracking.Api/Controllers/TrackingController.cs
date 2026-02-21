@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -25,18 +26,23 @@ public class TrackingController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetByTrackingNumber(string trackingNumber)
     {
-        var tracking = await _parcelService.GetByTrackingNumberAsync(trackingNumber);
-
-        if (tracking is null)
+        try
+        {
+            var tracking = await _parcelService.GetByTrackingNumberAsync(trackingNumber);
+            var response = MapToTrackingResponse(tracking);
+            return Ok(response);
+        }
+        catch (ParcelNotFoundException ex)
         {
             return Problem(
-                detail: $"No parcel found with tracking number '{trackingNumber}'.",
+                detail: ex.Message,
                 title: "Tracking Number Not Found",
-                statusCode: StatusCodes.Status404NotFound);
+                statusCode: StatusCodes.Status404NotFound,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["trackingNumber"] = ex.TrackingNumber
+                });
         }
-
-        var response = MapToTrackingResponse(tracking);
-        return Ok(response);
     }
 
     private static TrackingResponse MapToTrackingResponse(ParcelTrackingDto dto)

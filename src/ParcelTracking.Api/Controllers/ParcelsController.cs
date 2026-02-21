@@ -4,6 +4,7 @@ using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -27,18 +28,19 @@ public class ParcelsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id)
     {
-        var parcel = await _parcelService.GetByIdAsync(id);
-
-        if (parcel is null)
+        try
+        {
+            var parcel = await _parcelService.GetByIdAsync(id);
+            var response = MapToDetailResponse(parcel);
+            return Ok(response);
+        }
+        catch (ParcelNotFoundException ex)
         {
             return Problem(
-                detail: $"No parcel exists with ID '{id}'.",
+                detail: ex.Message,
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
         }
-
-        var response = MapToDetailResponse(parcel);
-        return Ok(response);
     }
 
     [HttpPost]

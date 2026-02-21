@@ -6,6 +6,7 @@ using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Domain.Exceptions;
 using System.Text.RegularExpressions;
 
 namespace ParcelTracking.Application.Services;
@@ -111,7 +112,7 @@ public partial class ParcelService : IParcelService
         return MapToParcelDto(savedParcel!);
     }
 
-    public async Task<ParcelDto?> GetByIdAsync(int id)
+    public async Task<ParcelDto> GetByIdAsync(int id)
     {
         var parcel = await _db.Parcels
             .Include(p => p.ShipperAddress)
@@ -119,17 +120,27 @@ public partial class ParcelService : IParcelService
             .Include(p => p.ContentItems)
             .FirstOrDefaultAsync(p => p.Id == id);
 
-        return parcel == null ? null : MapToParcelDto(parcel);
+        if (parcel is null)
+        {
+            throw new ParcelNotFoundException(id);
+        }
+
+        return MapToParcelDto(parcel);
     }
 
-    public async Task<ParcelTrackingDto?> GetByTrackingNumberAsync(string trackingNumber)
+    public async Task<ParcelTrackingDto> GetByTrackingNumberAsync(string trackingNumber)
     {
         var parcel = await _db.Parcels
             .Include(p => p.RecipientAddress)
             .Include(p => p.TrackingEvents)
             .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
 
-        return parcel == null ? null : MapToTrackingDto(parcel);
+        if (parcel is null)
+        {
+            throw new ParcelNotFoundException(trackingNumber);
+        }
+
+        return MapToTrackingDto(parcel);
     }
 
     private async Task ValidateAddressesAsync(RegisterParcelRequest request)
