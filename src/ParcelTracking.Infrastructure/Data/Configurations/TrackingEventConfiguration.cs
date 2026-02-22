@@ -13,8 +13,7 @@ public class TrackingEventConfiguration : IEntityTypeConfiguration<TrackingEvent
         builder.Property(te => te.Id)
             .ValueGeneratedOnAdd();
 
-        builder.HasIndex(te => te.ParcelId);
-        builder.HasIndex(te => te.Timestamp);
+        builder.HasIndex(te => new { te.ParcelId, te.Timestamp });
         builder.HasIndex(te => te.EventType);
     }
 }

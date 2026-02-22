@@ -62,7 +62,7 @@ public class TrackingEventService : ITrackingEventService
             _ => parcel.Status
         };
 
-        await _context.SaveChangesAsync(CancellationToken.None);
+        await _context.SaveChangesAsync();
 
         return new TrackingEventDto
         {
@@ -78,8 +78,43 @@ public class TrackingEventService : ITrackingEventService
         };
     }
 
-    public Task<List<TrackingEventDto>> GetByParcelIdAsync(int parcelId)
+    public async Task<List<TrackingEventDto>> GetByParcelIdAsync(int parcelId, DateTimeOffset? from = null, DateTimeOffset? to = null)
     {
-        throw new NotImplementedException();
+        var parcelExists = await _context.Parcels
+            .AnyAsync(p => p.Id == parcelId);
+
+        if (!parcelExists)
+            throw new KeyNotFoundException($"Parcel with ID {parcelId} not found.");
+
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            throw new ArgumentException("The 'from' date cannot be later than the 'to' date.");
+
+        var query = _context.TrackingEvents
+            .Where(e => e.ParcelId == parcelId)
+            .AsQueryable();
+
+        if (from.HasValue)
+            query = query.Where(e => e.Timestamp >= from.Value);
+
+        if (to.HasValue)
+            query = query.Where(e => e.Timestamp <= to.Value);
+
+        var events = await query
+            .OrderBy(e => e.Timestamp)
+            .Select(e => new TrackingEventDto
+            {
+                Id = e.Id,
+                ParcelId = e.ParcelId,
+                Timestamp = e.Timestamp,
+                EventType = e.EventType,
+                Description = e.Description,
+                LocationCity = e.LocationCity,
+                LocationState = e.LocationState,
+                LocationCountry = e.LocationCountry,
+                DelayReason = e.DelayReason
+            })
+            .ToListAsync();
+
+        return events;
     }
 }

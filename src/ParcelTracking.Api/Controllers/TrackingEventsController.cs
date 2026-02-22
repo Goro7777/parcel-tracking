@@ -47,9 +47,33 @@ public class TrackingEventsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<TrackingEventDto>>> GetEventHistory(int parcelId)
+    public async Task<ActionResult<IEnumerable<TrackingEventDto>>> GetEventHistory(
+        int parcelId,
+        [FromQuery] DateTimeOffset? from = null,
+        [FromQuery] DateTimeOffset? to = null)
     {
-        // Placeholder for lesson 3
-        throw new NotImplementedException();
+        try
+        {
+            var events = await _trackingEventService.GetByParcelIdAsync(parcelId, from, to);
+            return Ok(events);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Parcel not found",
+                Detail = ex.Message,
+                Status = 404
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Invalid date range",
+                Detail = ex.Message,
+                Status = 400
+            });
+        }
     }
 }
