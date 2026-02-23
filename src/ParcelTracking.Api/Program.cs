@@ -74,7 +74,14 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
+        // System.Text.Json: used for regular JSON serialization (default)
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    })
+    .AddNewtonsoftJson(options =>
+    {
+        // Newtonsoft.Json: required for JsonPatchDocument support
+        // Both formatters coexist - ASP.NET Core chooses based on content type and parameter type
+        options.SerializerSettings.Converters.Add(new Newtonsoft.Json.Converters.StringEnumConverter());
     });
 
 var app = builder.Build();
