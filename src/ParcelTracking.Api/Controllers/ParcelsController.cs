@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
@@ -79,6 +80,30 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    [HttpPatch("{id:int}")]
+    [Consumes("application/json-patch+json")]
+    [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ParcelDetailResponse>> Patch(
+        int id,
+        [FromBody] JsonPatchDocument<ParcelPatchModel> patchDoc)
+    {
+        try
+        {
+            var parcel = await _parcelService.UpdateAsync(id, patchDoc);
+            var response = MapToDetailResponse(parcel);
+            return Ok(response);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
     private static ParcelDetailResponse MapToDetailResponse(ParcelDto dto)
     {
         return new ParcelDetailResponse
@@ -86,6 +111,7 @@ public class ParcelsController : ControllerBase
             Id = dto.Id,
             TrackingNumber = dto.TrackingNumber,
             Status = dto.Status,
+            ServiceType = dto.ServiceType,
             Weight = dto.Weight.Value,
             WeightUnit = dto.Weight.Unit,
             Description = dto.Description,

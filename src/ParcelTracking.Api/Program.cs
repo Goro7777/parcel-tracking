@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
+using ParcelTracking.Api.ExceptionHandlers;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
@@ -21,6 +22,10 @@ builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
 
 // Problem Details (RFC 7807)
 builder.Services.AddProblemDetails();
+
+// Exception Handlers
+builder.Services.AddExceptionHandler<InvalidStatusTransitionExceptionHandler>();
+builder.Services.AddExceptionHandler<TerminalStateExceptionHandler>();
 
 // Authentication
 builder.Services.AddAuthentication("ApiKey")

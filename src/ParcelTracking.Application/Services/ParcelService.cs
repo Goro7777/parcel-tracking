@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
@@ -7,6 +8,7 @@ using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
+using ParcelTracking.Domain.Rules;
 using System.Text.RegularExpressions;
 
 namespace ParcelTracking.Application.Services;
@@ -141,6 +143,89 @@ public partial class ParcelService : IParcelService
         }
 
         return MapToTrackingDto(parcel);
+    }
+
+    public async Task<ParcelDto> UpdateAsync(int id, JsonPatchDocument<ParcelPatchModel> patchDoc)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (parcel is null)
+        {
+            throw new ParcelNotFoundException(id);
+        }
+
+        if (ParcelStatusRules.IsTerminal(parcel.Status))
+        {
+            throw new ParcelInTerminalStateException(parcel.Id, parcel.Status);
+        }
+
+        var originalStatus = parcel.Status;
+
+        var patchModel = new ParcelPatchModel
+        {
+            Status = parcel.Status,
+            Description = parcel.Description,
+            ServiceType = parcel.ServiceType
+        };
+
+        patchDoc.ApplyTo(patchModel);
+
+        if (patchModel.Status.HasValue)
+            parcel.Status = patchModel.Status.Value;
+        if (patchModel.Description is not null)
+            parcel.Description = patchModel.Description;
+        if (patchModel.ServiceType.HasValue)
+            parcel.ServiceType = patchModel.ServiceType.Value;
+
+        // Validate status transition and create tracking event
+        if (parcel.Status != originalStatus)
+        {
+            if (!ParcelStatusRules.CanTransition(originalStatus, parcel.Status))
+            {
+                var allowedStatuses = ParcelStatusRules.GetAllowedTransitions(originalStatus);
+                throw new InvalidStatusTransitionException(
+                    originalStatus,
+                    parcel.Status,
+                    allowedStatuses.ToArray());
+            }
+
+            var trackingEvent = new TrackingEvent
+            {
+                ParcelId = id,
+                EventType = MapStatusToEventType(parcel.Status),
+                Description = $"Status changed from {originalStatus} to {parcel.Status}",
+                Timestamp = DateTimeOffset.UtcNow
+            };
+            _db.TrackingEvents.Add(trackingEvent);
+        }
+
+        parcel.UpdatedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Updated parcel {ParcelId} with tracking number {TrackingNumber}",
+            parcel.Id, parcel.TrackingNumber);
+
+        return MapToParcelDto(parcel);
+    }
+
+    private static EventType MapStatusToEventType(ParcelStatus status)
+    {
+        return status switch
+        {
+            ParcelStatus.LabelCreated => EventType.LabelCreated,
+            ParcelStatus.PickedUp => EventType.PickedUp,
+            ParcelStatus.InTransit => EventType.InTransit,
+            ParcelStatus.OutForDelivery => EventType.OutForDelivery,
+            ParcelStatus.Delivered => EventType.Delivered,
+            ParcelStatus.Exception => EventType.Exception,
+            ParcelStatus.Returned => EventType.Returned,
+            _ => EventType.LabelCreated
+        };
     }
 
     private async Task ValidateAddressesAsync(RegisterParcelRequest request)

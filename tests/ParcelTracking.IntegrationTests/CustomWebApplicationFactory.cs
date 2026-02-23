@@ -34,13 +34,22 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
     public async Task InitializeAsync()
     {
-        // Reset database before tests
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IParcelTrackingDbContext>() as ParcelTrackingDbContext;
 
-        await db!.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        // Ensure database exists
+        await db!.Database.EnsureCreatedAsync();
+
+        // Clean all data from tables
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TrackingEvents\" CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelContentItems\" CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"DeliveryConfirmations\" CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelParcelWatcher\" CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Parcels\" RESTART IDENTITY CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Addresses\" RESTART IDENTITY CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelWatchers\" RESTART IDENTITY CASCADE");
     }
 
     public new Task DisposeAsync() => Task.CompletedTask;
 }
+
