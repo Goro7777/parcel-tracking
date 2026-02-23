@@ -65,18 +65,12 @@ public class ParcelsController : ControllerBase
                 title: "Address Not Found",
                 statusCode: StatusCodes.Status404NotFound);
         }
-        catch (ArgumentException ex)
+        catch (ArgumentException ex) when (ex.ParamName == nameof(request.ContentItems))
         {
-            // Content item validation errors → 400 (bad request)
-            if (ex.ParamName == nameof(request.ContentItems))
-            {
-                return Problem(
-                    detail: ex.Message,
-                    title: "Invalid Content Items",
-                    statusCode: StatusCodes.Status400BadRequest);
-            }
-
-            throw;
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Content Items",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
