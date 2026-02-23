@@ -129,4 +129,38 @@ public class ParcelsController : ControllerBase
             CountryOfOrigin = dto.CountryOfOrigin
         };
     }
+
+    // NOTE: This helper is for demonstration of status transition concepts only.
+    // ParcelStatusService is not intended for production use - use ParcelService instead.
+    private ActionResult<ParcelDetailResponse> ToActionResult(StatusTransitionResult result)
+    {
+        if (result.IsSuccess)
+        {
+            var response = MapToDetailResponse(result.ParcelDto!);
+            return Ok(response);
+        }
+
+        return result.ErrorType switch
+        {
+            "not_found" => NotFound(new { error = result.ErrorMessage }),
+
+            "terminal_state" => UnprocessableEntity(new
+            {
+                error = result.ErrorType,
+                message = result.ErrorMessage,
+                currentStatus = result.CurrentStatus?.ToString()
+            }),
+
+            "invalid_transition" => UnprocessableEntity(new
+            {
+                error = result.ErrorType,
+                message = result.ErrorMessage,
+                currentStatus = result.CurrentStatus?.ToString(),
+                requestedStatus = result.RequestedStatus?.ToString(),
+                allowedStatuses = result.AllowedStatuses?.Select(s => s.ToString())
+            }),
+
+            _ => StatusCode(500)
+        };
+    }
 }

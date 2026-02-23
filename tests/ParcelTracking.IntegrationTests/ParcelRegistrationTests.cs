@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Domain.Enums;
@@ -89,7 +90,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var parcelResponse = await response.Content.ReadFromJsonAsync<ParcelDto>(JsonOptions);
+        var parcelResponse = await response.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
         Assert.NotNull(parcelResponse);
         Assert.NotNull(parcelResponse.TrackingNumber);
         Assert.Equal(ParcelStatus.LabelCreated, parcelResponse.Status);
