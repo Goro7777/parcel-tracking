@@ -29,6 +29,9 @@ builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IParcelService, ParcelService>();
 builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
 
+// Response Caching
+builder.Services.AddResponseCaching();
+
 // Problem Details (RFC 7807)
 builder.Services.AddProblemDetails();
 
@@ -120,6 +123,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+app.UseResponseCaching();
 
 app.UseAuthentication();
 app.UseAuthorization();

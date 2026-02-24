@@ -46,6 +46,7 @@ public class ParcelsController : ControllerBase
     }
 
     [HttpGet]
+    [ResponseCache(Duration = 30, VaryByQueryKeys = ["*"])]
     [ProducesResponseType(typeof(PagedResult<ParcelDetailResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<ParcelDetailResponse>>> Search([FromQuery] ParcelSearchParams searchParams)
