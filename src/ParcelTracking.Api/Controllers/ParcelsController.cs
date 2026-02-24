@@ -7,8 +7,6 @@ using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
-using ParcelTracking.Application.Validation;
-using System.ComponentModel.DataAnnotations;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -48,19 +46,27 @@ public class ParcelsController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<ParcelDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<ParcelDetailResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<List<ParcelDetailResponse>>> Search([FromQuery] ParcelSearchParams searchParams)
+    public async Task<ActionResult<PagedResult<ParcelDetailResponse>>> Search([FromQuery] ParcelSearchParams searchParams)
     {
         try
         {
-            ParcelSearchParamsValidator.Validate(searchParams);
+            var result = await _parcelService.SearchParcelsAsync(searchParams);
 
-            var parcels = await _parcelService.SearchParcelsAsync(searchParams);
-            var response = parcels.Select(MapToDetailResponse).ToList();
+            var response = new PagedResult<ParcelDetailResponse>
+            {
+                Items = result.Items.Select(MapToDetailResponse).ToList(),
+                TotalCount = result.TotalCount,
+                PageSize = result.PageSize,
+                Cursor = result.Cursor,
+                NextCursor = result.NextCursor,
+                HasNextPage = result.HasNextPage
+            };
+
             return Ok(response);
         }
-        catch (ValidationException ex)
+        catch (ArgumentException ex)
         {
             return Problem(
                 detail: ex.Message,

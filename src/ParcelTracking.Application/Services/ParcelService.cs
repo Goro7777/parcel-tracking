@@ -214,8 +214,10 @@ public partial class ParcelService : IParcelService
         return MapToParcelDto(parcel);
     }
 
-    public async Task<List<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams)
+    public async Task<PagedResult<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams)
     {
+        ValidateSearchParams(searchParams);
+
         var query = _db.Parcels
             .Include(p => p.ShipperAddress)
             .Include(p => p.RecipientAddress)
@@ -224,9 +226,18 @@ public partial class ParcelService : IParcelService
 
         query = ApplyFilters(query, searchParams);
 
-        var parcels = await query.ToListAsync();
+        var totalCount = await query.CountAsync();
 
-        return parcels.Select(MapToParcelDto).ToList();
+        query = ApplySorting(query, searchParams);
+
+        query = ApplyCursor(query, searchParams);
+
+        // Fetch one extra to detect next page
+        var parcels = await query
+            .Take(searchParams.PageSize + 1)
+            .ToListAsync();
+
+        return BuildPagedResult(parcels, searchParams, totalCount);
     }
 
     private static IQueryable<Parcel> ApplyFilters(
@@ -273,6 +284,141 @@ public partial class ParcelService : IParcelService
         Expression<Func<Parcel, bool>> predicate)
     {
         return shouldApply ? query.Where(predicate) : query;
+    }
+
+    private static IQueryable<Parcel> ApplySorting(
+        IQueryable<Parcel> query,
+        ParcelSearchParams searchParams)
+    {
+        var sortBy = searchParams.SortBy?.ToLower() ?? "createdat";
+
+        query = (sortBy, searchParams.SortDescending) switch
+        {
+            ("createdat", true) => query
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+            ("createdat", false) => query
+                .OrderBy(p => p.CreatedAt)
+                .ThenBy(p => p.Id),
+            ("estimateddeliverydate", true) => query
+                .OrderByDescending(p => p.EstimatedDeliveryDate)
+                .ThenByDescending(p => p.Id),
+            ("estimateddeliverydate", false) => query
+                .OrderBy(p => p.EstimatedDeliveryDate)
+                .ThenBy(p => p.Id),
+            ("status", true) => query
+                .OrderByDescending(p => p.Status)
+                .ThenByDescending(p => p.Id),
+            ("status", false) => query
+                .OrderBy(p => p.Status)
+                .ThenBy(p => p.Id),
+            _ => query
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id)
+        };
+
+        return query;
+    }
+
+    private static IQueryable<Parcel> ApplyCursor(
+        IQueryable<Parcel> query,
+        ParcelSearchParams searchParams)
+    {
+        if (string.IsNullOrEmpty(searchParams.Cursor))
+            return query;
+
+        if (!CursorHelper.TryDecode(searchParams.Cursor, out var cursorSortField, out var sortValue, out var lastId))
+            return query;
+
+        // Validate cursor sort field matches current request
+        var currentSortField = searchParams.SortBy?.ToLower() ?? "createdat";
+        if (!cursorSortField.Equals(currentSortField, StringComparison.OrdinalIgnoreCase))
+            return query;
+
+        switch (currentSortField)
+        {
+            case "createdat":
+                if (DateTimeOffset.TryParse(sortValue, out var createdAt))
+                {
+                    query = searchParams.SortDescending
+                        ? query.Where(p =>
+                            p.CreatedAt < createdAt ||
+                            (p.CreatedAt == createdAt && p.Id < lastId))
+                        : query.Where(p =>
+                            p.CreatedAt > createdAt ||
+                            (p.CreatedAt == createdAt && p.Id > lastId));
+                }
+                break;
+
+            case "estimateddeliverydate":
+                if (DateTimeOffset.TryParse(sortValue, out var estimatedDelivery))
+                {
+                    query = searchParams.SortDescending
+                        ? query.Where(p =>
+                            p.EstimatedDeliveryDate < estimatedDelivery ||
+                            (p.EstimatedDeliveryDate == estimatedDelivery && p.Id < lastId))
+                        : query.Where(p =>
+                            p.EstimatedDeliveryDate > estimatedDelivery ||
+                            (p.EstimatedDeliveryDate == estimatedDelivery && p.Id > lastId));
+                }
+                break;
+
+            case "status":
+                if (Enum.TryParse<ParcelStatus>(sortValue, out var status))
+                {
+                    query = searchParams.SortDescending
+                        ? query.Where(p =>
+                            p.Status < status ||
+                            (p.Status == status && p.Id < lastId))
+                        : query.Where(p =>
+                            p.Status > status ||
+                            (p.Status == status && p.Id > lastId));
+                }
+                break;
+        }
+
+        return query;
+    }
+
+    private PagedResult<ParcelDto> BuildPagedResult(
+        List<Parcel> parcels,
+        ParcelSearchParams searchParams,
+        int totalCount)
+    {
+        // Fetch pageSize + 1 to detect if there's a next page
+        var hasNextPage = parcels.Count > searchParams.PageSize;
+
+        var items = parcels
+            .Take(searchParams.PageSize)
+            .Select(MapToParcelDto)
+            .ToList();
+
+        string? nextCursor = null;
+        if (hasNextPage && items.Count > 0)
+        {
+            var lastItem = parcels[searchParams.PageSize - 1];
+            var sortField = searchParams.SortBy?.ToLower() ?? "createdat";
+
+            var sortValue = sortField switch
+            {
+                "createdat" => lastItem.CreatedAt.ToString("O"),
+                "estimateddeliverydate" => lastItem.EstimatedDeliveryDate?.ToString("O") ?? string.Empty,
+                "status" => lastItem.Status.ToString(),
+                _ => lastItem.CreatedAt.ToString("O")
+            };
+
+            nextCursor = CursorHelper.Encode(sortField, sortValue, lastItem.Id);
+        }
+
+        return new PagedResult<ParcelDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            PageSize = searchParams.PageSize,
+            Cursor = searchParams.Cursor,
+            NextCursor = nextCursor,
+            HasNextPage = hasNextPage
+        };
     }
 
     private static EventType MapStatusToEventType(ParcelStatus status)
@@ -331,6 +477,22 @@ public partial class ParcelService : IParcelService
                     $"Country of origin '{item.CountryOfOrigin}' must be a 2-letter ISO 3166-1 alpha-2 code.",
                     nameof(request.ContentItems));
         }
+    }
+
+    private static void ValidateSearchParams(ParcelSearchParams searchParams)
+    {
+        // Validate date range
+        if (searchParams.CreatedFrom.HasValue &&
+            searchParams.CreatedTo.HasValue &&
+            searchParams.CreatedFrom > searchParams.CreatedTo)
+        {
+            throw new ArgumentException(
+                "CreatedFrom must be before CreatedTo",
+                nameof(searchParams));
+        }
+
+        // Clamp page size
+        searchParams.PageSize = Math.Clamp(searchParams.PageSize, 1, 100);
     }
 
     private static ParcelDto MapToParcelDto(Parcel parcel)
