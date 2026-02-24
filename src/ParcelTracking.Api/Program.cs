@@ -13,7 +13,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 // EF Core
 builder.Services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+
+    // Enable query logging in development
+    if (builder.Environment.IsDevelopment())
+    {
+        options.LogTo(Console.WriteLine, LogLevel.Information)
+               .EnableSensitiveDataLogging();
+    }
+});
 
 // Register services
 builder.Services.AddScoped<IAddressService, AddressService>();

@@ -7,6 +7,8 @@ using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
+using ParcelTracking.Application.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -42,6 +44,28 @@ public class ParcelsController : ControllerBase
                 detail: ex.Message,
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(List<ParcelDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<List<ParcelDetailResponse>>> Search([FromQuery] ParcelSearchParams searchParams)
+    {
+        try
+        {
+            ParcelSearchParamsValidator.Validate(searchParams);
+
+            var parcels = await _parcelService.SearchParcelsAsync(searchParams);
+            var response = parcels.Select(MapToDetailResponse).ToList();
+            return Ok(response);
+        }
+        catch (ValidationException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Search Parameters",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 

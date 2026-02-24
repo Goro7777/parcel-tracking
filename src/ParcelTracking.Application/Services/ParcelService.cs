@@ -9,6 +9,7 @@ using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Domain.Rules;
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 
 namespace ParcelTracking.Application.Services;
@@ -211,6 +212,67 @@ public partial class ParcelService : IParcelService
             parcel.Id, parcel.TrackingNumber);
 
         return MapToParcelDto(parcel);
+    }
+
+    public async Task<List<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams)
+    {
+        var query = _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .AsQueryable();
+
+        query = ApplyFilters(query, searchParams);
+
+        var parcels = await query.ToListAsync();
+
+        return parcels.Select(MapToParcelDto).ToList();
+    }
+
+    private static IQueryable<Parcel> ApplyFilters(
+        IQueryable<Parcel> query,
+        ParcelSearchParams searchParams)
+    {
+        query = ApplyFilter(query,
+            searchParams.Status.HasValue,
+            p => p.Status == searchParams.Status!.Value);
+
+        query = ApplyFilter(query,
+            searchParams.ServiceType.HasValue,
+            p => p.ServiceType == searchParams.ServiceType!.Value);
+
+        query = ApplyFilter(query,
+            searchParams.CreatedFrom.HasValue,
+            p => p.CreatedAt >= searchParams.CreatedFrom!.Value);
+
+        query = ApplyFilter(query,
+            searchParams.CreatedTo.HasValue,
+            p => p.CreatedAt <= searchParams.CreatedTo!.Value);
+
+        query = ApplyFilter(query,
+            !string.IsNullOrWhiteSpace(searchParams.City),
+            p => p.ShipperAddress.City == searchParams.City ||
+                 p.RecipientAddress.City == searchParams.City);
+
+        query = ApplyFilter(query,
+            !string.IsNullOrWhiteSpace(searchParams.Country),
+            p => p.ShipperAddress.CountryCode == searchParams.Country ||
+                 p.RecipientAddress.CountryCode == searchParams.Country);
+
+        query = ApplyFilter(query,
+            !string.IsNullOrWhiteSpace(searchParams.Keyword),
+            p => p.TrackingNumber.ToLower().Contains(searchParams.Keyword.ToLower()) ||
+                 p.Description.ToLower().Contains(searchParams.Keyword.ToLower()));
+
+        return query;
+    }
+
+    private static IQueryable<Parcel> ApplyFilter(
+        IQueryable<Parcel> query,
+        bool shouldApply,
+        Expression<Func<Parcel, bool>> predicate)
+    {
+        return shouldApply ? query.Where(predicate) : query;
     }
 
     private static EventType MapStatusToEventType(ParcelStatus status)

@@ -9,4 +9,5 @@ public interface IParcelService
     Task<ParcelDto> GetByIdAsync(int id);
     Task<ParcelTrackingDto> GetByTrackingNumberAsync(string trackingNumber);
     Task<ParcelDto> UpdateAsync(int id, JsonPatchDocument<ParcelPatchModel> patchDoc);
+    Task<List<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams);
 }
