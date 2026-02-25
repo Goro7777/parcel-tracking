@@ -273,7 +273,7 @@ public partial class ParcelService : IParcelService
         query = ApplyFilter(query,
             !string.IsNullOrWhiteSpace(searchParams.Keyword),
             p => p.TrackingNumber.ToLower().Contains(searchParams.Keyword.ToLower()) ||
-                 p.Description.ToLower().Contains(searchParams.Keyword.ToLower()));
+                 (p.Description != null && p.Description.ToLower().Contains(searchParams.Keyword.ToLower())));
 
         return query;
     }
