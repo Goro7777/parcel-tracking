@@ -1,5 +1,4 @@
 using ParcelTracking.Application.DTOs.Addresses;
-using ParcelTracking.Application.DTOs.Common;
 
 namespace ParcelTracking.Application.Services;
 

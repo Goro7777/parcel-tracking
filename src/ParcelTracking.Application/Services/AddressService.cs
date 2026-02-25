@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Addresses;
-using ParcelTracking.Application.DTOs.Common;
 using ParcelTracking.Domain.Entities;
 
 namespace ParcelTracking.Application.Services;

@@ -1,4 +1,4 @@
-namespace ParcelTracking.Application.DTOs.Common;
+namespace ParcelTracking.Application.DTOs.Addresses;
 
 public class PagedResult<T>
 {

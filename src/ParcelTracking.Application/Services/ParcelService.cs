@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
-using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Helpers;
 using ParcelTracking.Domain.Entities;
@@ -11,6 +10,7 @@ using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Domain.Rules;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
+using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Application.Services;
 

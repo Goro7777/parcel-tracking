@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
-using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
+using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
 

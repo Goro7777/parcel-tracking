@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using ParcelTracking.Application.DTOs.Addresses;
-using ParcelTracking.Application.DTOs.Common;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Addresses;
 
