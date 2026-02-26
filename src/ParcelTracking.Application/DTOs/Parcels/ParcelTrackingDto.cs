@@ -1,3 +1,4 @@
+using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Domain.Enums;
 
 namespace ParcelTracking.Application.DTOs.Parcels;

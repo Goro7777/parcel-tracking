@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using ParcelTracking.Application.DTOs.Parcels;
+using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Services;
 
 namespace ParcelTracking.Api.Controllers;

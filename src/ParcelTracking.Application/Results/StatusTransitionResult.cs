@@ -1,7 +1,7 @@
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Domain.Enums;
 
-namespace ParcelTracking.Application.Services;
+namespace ParcelTracking.Application.Results;
 
 public class StatusTransitionResult
 {

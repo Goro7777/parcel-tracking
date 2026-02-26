@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ParcelTracking.Application.Data;
-using ParcelTracking.Application.DTOs.Parcels;
+using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 

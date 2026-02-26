@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace ParcelTracking.Application.DTOs.Parcels;
+namespace ParcelTracking.Application.DTOs.DeliveryConfirmations;
 
 public class CreateDeliveryConfirmationRequest
 {

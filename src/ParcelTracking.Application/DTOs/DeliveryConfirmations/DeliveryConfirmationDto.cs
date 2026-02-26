@@ -1,4 +1,4 @@
-namespace ParcelTracking.Application.DTOs.Parcels;
+namespace ParcelTracking.Application.DTOs.DeliveryConfirmations;
 
 public class DeliveryConfirmationDto
 {

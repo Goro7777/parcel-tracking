@@ -1,4 +1,4 @@
-using ParcelTracking.Application.DTOs.Parcels;
+using ParcelTracking.Application.DTOs.DeliveryConfirmations;
 
 namespace ParcelTracking.Application.Services;
 

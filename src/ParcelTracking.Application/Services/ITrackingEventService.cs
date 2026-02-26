@@ -1,4 +1,4 @@
-using ParcelTracking.Application.DTOs.Parcels;
+using ParcelTracking.Application.DTOs.TrackingEvents;
 
 namespace ParcelTracking.Application.Services;
 
