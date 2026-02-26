@@ -26,14 +26,6 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
         if (parcel is null)
             throw new InvalidOperationException($"Parcel with ID '{parcelId}' not found.");
 
-        if (parcel.Status != ParcelStatus.InTransit &&
-            parcel.Status != ParcelStatus.OutForDelivery)
-        {
-            throw new InvalidOperationException(
-                $"Cannot confirm delivery. Parcel status is '{parcel.Status}'. " +
-                "Parcel must be in 'InTransit' or 'OutForDelivery' status.");
-        }
-
         var existingConfirmation = await _db.DeliveryConfirmations
             .AnyAsync(dc => dc.ParcelId == parcel.Id);
 
@@ -41,6 +33,14 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
         {
             throw new InvalidOperationException(
                 "Delivery confirmation already exists for this parcel.");
+        }
+
+        if (parcel.Status != ParcelStatus.InTransit &&
+            parcel.Status != ParcelStatus.OutForDelivery)
+        {
+            throw new InvalidOperationException(
+                $"Cannot confirm delivery. Parcel status is '{parcel.Status}'. " +
+                "Parcel must be in 'InTransit' or 'OutForDelivery' status.");
         }
 
         var confirmation = new DeliveryConfirmation
