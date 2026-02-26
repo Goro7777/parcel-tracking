@@ -108,6 +108,9 @@ namespace ParcelTracking.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("DeliveredAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -317,6 +320,9 @@ namespace ParcelTracking.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("DelayReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -351,9 +357,7 @@ namespace ParcelTracking.Infrastructure.Migrations
 
                     b.HasIndex("EventType");
 
-                    b.HasIndex("ParcelId");
-
-                    b.HasIndex("Timestamp");
+                    b.HasIndex("ParcelId", "Timestamp");
 
                     b.ToTable("TrackingEvents");
                 });

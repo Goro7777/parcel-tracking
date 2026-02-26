@@ -87,6 +87,8 @@ public static class DataSeeder
                 var evt = eventFaker.Generate();
                 evt.ParcelId = parcel.Id;
                 evt.Timestamp = parcelCreatedDate.AddHours(i * 12 + random.Int(1, 6));
+                // Set CreatedAt to Timestamp + random 1-30 minutes
+                evt.CreatedAt = evt.Timestamp.AddMinutes(random.Int(1, 30));
                 db.TrackingEvents.Add(evt);
             }
         }
@@ -142,6 +144,8 @@ public static class DataSeeder
         {
             var confirmation = confirmationFaker.Generate();
             confirmation.ParcelId = parcel.Id;
+            // Set CreatedAt to DeliveredAt + random 1-30 minutes
+            confirmation.CreatedAt = confirmation.DeliveredAt.AddMinutes(random.Int(1, 30));
             db.DeliveryConfirmations.Add(confirmation);
             parcel.ActualDeliveryDate = confirmation.DeliveredAt;
         }

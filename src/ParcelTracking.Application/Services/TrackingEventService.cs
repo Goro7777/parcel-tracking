@@ -42,7 +42,8 @@ public class TrackingEventService : ITrackingEventService
             LocationCity = request.LocationCity,
             LocationState = request.LocationState,
             LocationCountry = request.LocationCountry,
-            DelayReason = request.DelayReason
+            DelayReason = request.DelayReason,
+            CreatedAt = DateTimeOffset.UtcNow
         };
 
         _context.TrackingEvents.Add(trackingEvent);
@@ -74,7 +75,8 @@ public class TrackingEventService : ITrackingEventService
             LocationCity = trackingEvent.LocationCity,
             LocationState = trackingEvent.LocationState,
             LocationCountry = trackingEvent.LocationCountry,
-            DelayReason = trackingEvent.DelayReason
+            DelayReason = trackingEvent.DelayReason,
+            CreatedAt = trackingEvent.CreatedAt
         };
     }
 
@@ -111,7 +113,8 @@ public class TrackingEventService : ITrackingEventService
                 LocationCity = e.LocationCity,
                 LocationState = e.LocationState,
                 LocationCountry = e.LocationCountry,
-                DelayReason = e.DelayReason
+                DelayReason = e.DelayReason,
+                CreatedAt = e.CreatedAt
             })
             .ToListAsync();
 

@@ -28,4 +28,6 @@ public class TrackingEvent
 
     [MaxLength(500)]
     public string? DelayReason { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
 }

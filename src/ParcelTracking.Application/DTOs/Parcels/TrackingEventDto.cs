@@ -13,4 +13,5 @@ public class TrackingEventDto
     public string? LocationState { get; set; }
     public string? LocationCountry { get; set; }
     public string? DelayReason { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }

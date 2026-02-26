@@ -18,4 +18,5 @@ public class DeliveryConfirmation
     public string? SignatureImage { get; set; }
 
     public DateTimeOffset DeliveredAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }

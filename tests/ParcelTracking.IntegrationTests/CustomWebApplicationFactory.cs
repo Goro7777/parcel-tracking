@@ -37,8 +37,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IParcelTrackingDbContext>() as ParcelTrackingDbContext;
 
-        // Ensure database exists
-        await db!.Database.EnsureCreatedAsync();
+        // Apply all pending migrations
+        await db!.Database.MigrateAsync();
 
         // Clean all data from tables
         await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TrackingEvents\" CASCADE");
