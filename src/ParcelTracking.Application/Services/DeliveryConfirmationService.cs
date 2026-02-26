@@ -85,4 +85,34 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
             CreatedAt = confirmation.CreatedAt
         };
     }
+
+    public async Task<DeliveryConfirmationDetailDto?> GetDetailByParcelIdAsync(int parcelId)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.DeliveryConfirmation)
+            .FirstOrDefaultAsync(p => p.Id == parcelId);
+
+        if (parcel is null || parcel.DeliveryConfirmation is null)
+        {
+            return null;
+        }
+
+        var confirmation = parcel.DeliveryConfirmation;
+
+        var isOnTime = parcel.EstimatedDeliveryDate.HasValue &&
+            confirmation.DeliveredAt.Date <= parcel.EstimatedDeliveryDate.Value.Date;
+
+        return new DeliveryConfirmationDetailDto
+        {
+            Id = confirmation.Id,
+            TrackingNumber = parcel.TrackingNumber,
+            ReceivedBy = confirmation.ReceivedBy ?? string.Empty,
+            DeliveryLocation = confirmation.DeliveryLocation ?? string.Empty,
+            SignatureImage = confirmation.SignatureImage,
+            DeliveredAt = confirmation.DeliveredAt,
+            EstimatedDeliveryDate = parcel.EstimatedDeliveryDate,
+            IsOnTime = isOnTime,
+            CreatedAt = confirmation.CreatedAt
+        };
+    }
 }

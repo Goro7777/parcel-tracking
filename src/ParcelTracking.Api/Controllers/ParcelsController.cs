@@ -196,6 +196,35 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    [HttpGet("{trackingNumber}/delivery-confirmation")]
+    [ProducesResponseType(typeof(DeliveryConfirmationDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDeliveryConfirmation(string trackingNumber)
+    {
+        var parcel = await _db.Parcels
+            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
+
+        if (parcel is null)
+        {
+            return NotFound(new
+            {
+                message = $"Parcel '{trackingNumber}' not found."
+            });
+        }
+
+        var confirmation = await _deliveryConfirmationService.GetDetailByParcelIdAsync(parcel.Id);
+
+        if (confirmation is null)
+        {
+            return NotFound(new
+            {
+                message = $"No delivery confirmation exists for parcel '{trackingNumber}'."
+            });
+        }
+
+        return Ok(confirmation);
+    }
+
     private static ParcelDetailResponse MapToDetailResponse(ParcelDto dto)
     {
         return new ParcelDetailResponse
