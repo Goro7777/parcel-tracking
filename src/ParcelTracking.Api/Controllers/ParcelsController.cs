@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
+using ParcelTracking.Application.Data;
 using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
@@ -15,13 +17,19 @@ namespace ParcelTracking.Api.Controllers;
 public class ParcelsController : ControllerBase
 {
     private readonly IParcelService _parcelService;
+    private readonly IDeliveryConfirmationService _deliveryConfirmationService;
+    private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelsController> _logger;
 
     public ParcelsController(
         IParcelService parcelService,
+        IDeliveryConfirmationService deliveryConfirmationService,
+        IParcelTrackingDbContext db,
         ILogger<ParcelsController> logger)
     {
         _parcelService = parcelService;
+        _deliveryConfirmationService = deliveryConfirmationService;
+        _db = db;
         _logger = logger;
     }
 
@@ -126,6 +134,63 @@ public class ParcelsController : ControllerBase
                 detail: ex.Message,
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
+    [HttpPost("{trackingNumber}/delivery-confirmation")]
+    [ProducesResponseType(typeof(DeliveryConfirmationDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateDeliveryConfirmation(
+        string trackingNumber,
+        [FromBody] CreateDeliveryConfirmationRequest request)
+    {
+        // Input validation
+        if (string.IsNullOrWhiteSpace(request.ReceivedBy))
+            return BadRequest(new { message = "'ReceivedBy' is required." });
+
+        if (string.IsNullOrWhiteSpace(request.DeliveryLocation))
+            return BadRequest(new { message = "'DeliveryLocation' is required." });
+
+        if (request.DeliveredAt > DateTimeOffset.UtcNow)
+            return BadRequest(new { message = "'DeliveredAt' cannot be in the future." });
+
+        if (request.SignatureImage is not null)
+        {
+            try
+            {
+                Convert.FromBase64String(request.SignatureImage);
+            }
+            catch (FormatException)
+            {
+                return BadRequest(new { message = "'SignatureImage' is not valid base64." });
+            }
+        }
+
+        // Lookup parcel by tracking number
+        var parcel = await _db.Parcels
+            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
+
+        if (parcel is null)
+            return NotFound(new { message = $"Parcel '{trackingNumber}' not found." });
+
+        // Call service to handle business logic
+        try
+        {
+            var result = await _deliveryConfirmationService.CreateAsync(parcel.Id, request);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = parcel.Id },
+                result);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("already exists"))
+        {
+            return Conflict(new { message = ex.Message, trackingNumber });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 

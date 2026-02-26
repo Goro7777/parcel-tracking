@@ -28,6 +28,7 @@ builder.Services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IParcelService, ParcelService>();
 builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
+builder.Services.AddScoped<IDeliveryConfirmationService, DeliveryConfirmationService>();
 
 // Response Caching
 builder.Services.AddResponseCaching();
