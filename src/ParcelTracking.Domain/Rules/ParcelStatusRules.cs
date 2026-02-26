@@ -21,8 +21,17 @@ public static class ParcelStatusRules
         ParcelStatus.Returned
     ];
 
+    public static readonly HashSet<ParcelStatus> ExceptionEligibleStatuses =
+    [
+        ParcelStatus.InTransit,
+        ParcelStatus.OutForDelivery
+    ];
+
     public static bool IsTerminal(ParcelStatus status) =>
         TerminalStates.Contains(status);
+
+    public static bool IsExceptionEligible(ParcelStatus status) =>
+        ExceptionEligibleStatuses.Contains(status);
 
     public static bool CanTransition(ParcelStatus from, ParcelStatus to) =>
         AllowedTransitions.TryGetValue(from, out var allowed) && allowed.Contains(to);

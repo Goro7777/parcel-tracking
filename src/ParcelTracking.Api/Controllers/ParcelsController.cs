@@ -9,7 +9,6 @@ using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
 using ParcelTracking.Application.Data;
-using ParcelTracking.Application.Results;
 using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
@@ -136,6 +135,36 @@ public class ParcelsController : ControllerBase
                 detail: ex.Message,
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
+    [HttpPost("{id:int}/exception")]
+    [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ParcelDetailResponse>> ReportException(
+        [FromRoute] int id,
+        [FromBody] ReportExceptionRequest request)
+    {
+        try
+        {
+            var parcel = await _parcelService.ReportExceptionAsync(id, request.Reason);
+            var response = MapToDetailResponse(parcel);
+            return Ok(response);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (InvalidParcelStatusException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Parcel Status",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -274,40 +303,6 @@ public class ParcelsController : ControllerBase
             Weight = dto.Weight,
             WeightUnit = dto.WeightUnit,
             CountryOfOrigin = dto.CountryOfOrigin
-        };
-    }
-
-    // NOTE: This helper is for demonstration of status transition concepts only.
-    // ParcelStatusService is not intended for production use - use ParcelService instead.
-    private ActionResult<ParcelDetailResponse> ToActionResult(StatusTransitionResult result)
-    {
-        if (result.IsSuccess)
-        {
-            var response = MapToDetailResponse(result.ParcelDto!);
-            return Ok(response);
-        }
-
-        return result.ErrorType switch
-        {
-            "not_found" => NotFound(new { error = result.ErrorMessage }),
-
-            "terminal_state" => UnprocessableEntity(new
-            {
-                error = result.ErrorType,
-                message = result.ErrorMessage,
-                currentStatus = result.CurrentStatus?.ToString()
-            }),
-
-            "invalid_transition" => UnprocessableEntity(new
-            {
-                error = result.ErrorType,
-                message = result.ErrorMessage,
-                currentStatus = result.CurrentStatus?.ToString(),
-                requestedStatus = result.RequestedStatus?.ToString(),
-                allowedStatuses = result.AllowedStatuses?.Select(s => s.ToString())
-            }),
-
-            _ => StatusCode(500)
         };
     }
 }

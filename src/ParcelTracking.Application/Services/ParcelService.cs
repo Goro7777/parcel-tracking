@@ -242,6 +242,51 @@ public partial class ParcelService : IParcelService
         return BuildPagedResult(parcels, searchParams, totalCount);
     }
 
+    public async Task<ParcelDto> ReportExceptionAsync(int parcelId, ExceptionReason reason)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .FirstOrDefaultAsync(p => p.Id == parcelId);
+
+        if (parcel is null)
+        {
+            throw new ParcelNotFoundException(parcelId);
+        }
+
+        if (!ParcelStatusRules.IsExceptionEligible(parcel.Status))
+        {
+            throw new InvalidParcelStatusException(parcelId, parcel.Status, "report exception");
+        }
+
+        parcel.Status = ParcelStatus.Exception;
+        parcel.DeliveryAttempts++;
+        parcel.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var trackingEvent = new TrackingEvent
+        {
+            ParcelId = parcel.Id,
+            EventType = EventType.DeliveryAttempted,
+            Description = $"Delivery exception: {reason}",
+            DelayReason = reason.ToString(),
+            Timestamp = DateTimeOffset.UtcNow,
+            LocationCity = parcel.RecipientAddress?.City,
+            LocationState = parcel.RecipientAddress?.State,
+            LocationCountry = parcel.RecipientAddress?.CountryCode,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        _db.TrackingEvents.Add(trackingEvent);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Reported exception for parcel {ParcelId} with tracking number {TrackingNumber}. Reason: {Reason}, Attempt: {Attempts}",
+            parcel.Id, parcel.TrackingNumber, reason, parcel.DeliveryAttempts);
+
+        return MapToParcelDto(parcel);
+    }
+
     private static IQueryable<Parcel> ApplyFilters(
         IQueryable<Parcel> query,
         ParcelSearchParams searchParams)
