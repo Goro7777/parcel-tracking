@@ -433,8 +433,9 @@ public partial class ParcelService : IParcelService
 
         var estimate = _estimationService.Recalculate(parcel, fromDate);
 
-        parcel.EstimatedDeliveryDate = estimate.LatestDelivery
-            .ToDateTime(TimeOnly.MinValue);
+        parcel.EstimatedDeliveryDate = new DateTimeOffset(
+            estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue),
+            TimeSpan.Zero);
         parcel.UpdatedAt = DateTimeOffset.UtcNow;
 
         await _db.SaveChangesAsync();

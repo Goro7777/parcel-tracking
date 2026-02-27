@@ -40,14 +40,23 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         // Apply all pending migrations
         await db!.Database.MigrateAsync();
 
+        // Clean the database
+        await CleanDatabaseAsync();
+    }
+
+    public async Task CleanDatabaseAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IParcelTrackingDbContext>() as ParcelTrackingDbContext;
+
         // Clean all data from tables
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TrackingEvents\" CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelContentItems\" CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"DeliveryConfirmations\" CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelParcelWatcher\" CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Parcels\" RESTART IDENTITY CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Addresses\" RESTART IDENTITY CASCADE");
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelWatchers\" RESTART IDENTITY CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TrackingEvents\" CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelContentItems\" CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"DeliveryConfirmations\" CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelParcelWatcher\" CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Parcels\" RESTART IDENTITY CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Addresses\" RESTART IDENTITY CASCADE");
+        await db!.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"ParcelWatchers\" RESTART IDENTITY CASCADE");
     }
 
     public new Task DisposeAsync() => Task.CompletedTask;
