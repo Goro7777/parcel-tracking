@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
+using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Helpers;
@@ -22,13 +23,16 @@ public partial class ParcelService : IParcelService
 
     private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelService> _logger;
+    private readonly IDeliveryEstimationService _estimationService;
 
     public ParcelService(
         IParcelTrackingDbContext db,
-        ILogger<ParcelService> logger)
+        ILogger<ParcelService> logger,
+        IDeliveryEstimationService estimationService)
     {
         _db = db;
         _logger = logger;
+        _estimationService = estimationService;
     }
 
     public async Task<ParcelDto> RegisterAsync(RegisterParcelRequest request)
@@ -382,6 +386,33 @@ public partial class ParcelService : IParcelService
             .ToListAsync();
 
         return parcels.Select(MapToParcelDto).ToList();
+    }
+
+    public async Task<EstimatedDeliveryDto> CalculateEstimatedDeliveryAsync(int parcelId)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .FirstOrDefaultAsync(p => p.Id == parcelId);
+
+        if (parcel is null)
+            throw new ParcelNotFoundException(parcelId);
+
+        var estimate = _estimationService.Calculate(parcel);
+
+        var isInternational = !string.Equals(
+            parcel.ShipperAddress.CountryCode,
+            parcel.RecipientAddress.CountryCode,
+            StringComparison.OrdinalIgnoreCase);
+
+        return new EstimatedDeliveryDto
+        {
+            EarliestDelivery = estimate.EarliestDelivery,
+            LatestDelivery = estimate.LatestDelivery,
+            Confidence = estimate.Confidence,
+            ServiceType = parcel.ServiceType,
+            IsInternational = isInternational
+        };
     }
 
     private static IQueryable<Parcel> ApplyFilters(

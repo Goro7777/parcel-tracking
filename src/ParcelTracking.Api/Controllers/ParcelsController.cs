@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.DTOs.DeliveryConfirmations;
+using ParcelTracking.Application.DTOs.DeliveryEstimation;
+using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
@@ -309,6 +310,25 @@ public class ParcelsController : ControllerBase
         }
 
         return Ok(confirmation);
+    }
+
+    [HttpGet("{id:int}/delivery-estimate")]
+    [ProducesResponseType(typeof(EstimatedDeliveryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EstimatedDeliveryDto>> GetDeliveryEstimate(int id)
+    {
+        try
+        {
+            var estimate = await _parcelService.CalculateEstimatedDeliveryAsync(id);
+            return Ok(estimate);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
     }
 
     private static ParcelDetailResponse MapToDetailResponse(ParcelDto dto)

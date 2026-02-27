@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.JsonPatch;
+using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Domain.Enums;
 
@@ -14,4 +15,5 @@ public interface IParcelService
     Task<ParcelDto> ReportExceptionAsync(int parcelId, ExceptionReason reason);
     Task<ParcelDto> RetryDeliveryAsync(int parcelId, RetryDeliveryRequest request);
     Task<List<ParcelDto>> GetExceptionParcelsAsync();
+    Task<EstimatedDeliveryDto> CalculateEstimatedDeliveryAsync(int parcelId);
 }
