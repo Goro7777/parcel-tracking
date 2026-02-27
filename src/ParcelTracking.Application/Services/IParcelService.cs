@@ -16,4 +16,5 @@ public interface IParcelService
     Task<ParcelDto> RetryDeliveryAsync(int parcelId, RetryDeliveryRequest request);
     Task<List<ParcelDto>> GetExceptionParcelsAsync();
     Task<EstimatedDeliveryDto> CalculateEstimatedDeliveryAsync(int parcelId);
+    Task<EstimatedDeliveryDto> RecalculateEstimatedDeliveryAsync(int parcelId);
 }

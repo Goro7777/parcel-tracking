@@ -331,6 +331,25 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    [HttpPut("{id:int}/delivery-estimate/recalculate")]
+    [ProducesResponseType(typeof(EstimatedDeliveryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EstimatedDeliveryDto>> RecalculateDeliveryEstimate(int id)
+    {
+        try
+        {
+            var estimate = await _parcelService.RecalculateEstimatedDeliveryAsync(id);
+            return Ok(estimate);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
     private static ParcelDetailResponse MapToDetailResponse(ParcelDto dto)
     {
         return new ParcelDetailResponse

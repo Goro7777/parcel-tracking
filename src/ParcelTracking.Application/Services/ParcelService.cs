@@ -415,6 +415,45 @@ public partial class ParcelService : IParcelService
         };
     }
 
+    public async Task<EstimatedDeliveryDto> RecalculateEstimatedDeliveryAsync(int parcelId)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.TrackingEvents.OrderByDescending(e => e.Timestamp))
+            .FirstOrDefaultAsync(p => p.Id == parcelId);
+
+        if (parcel is null)
+            throw new ParcelNotFoundException(parcelId);
+
+        var latestEvent = parcel.TrackingEvents.FirstOrDefault();
+        var fromDate = latestEvent is not null
+            ? DateOnly.FromDateTime(latestEvent.Timestamp.DateTime)
+            : DateOnly.FromDateTime(DateTimeOffset.UtcNow.DateTime);
+
+        var estimate = _estimationService.Recalculate(parcel, fromDate);
+
+        parcel.EstimatedDeliveryDate = estimate.LatestDelivery
+            .ToDateTime(TimeOnly.MinValue);
+        parcel.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        var isInternational = !string.Equals(
+            parcel.ShipperAddress.CountryCode,
+            parcel.RecipientAddress.CountryCode,
+            StringComparison.OrdinalIgnoreCase);
+
+        return new EstimatedDeliveryDto
+        {
+            EarliestDelivery = estimate.EarliestDelivery,
+            LatestDelivery = estimate.LatestDelivery,
+            Confidence = estimate.Confidence,
+            ServiceType = parcel.ServiceType,
+            IsInternational = isInternational
+        };
+    }
+
     private static IQueryable<Parcel> ApplyFilters(
         IQueryable<Parcel> query,
         ParcelSearchParams searchParams)
