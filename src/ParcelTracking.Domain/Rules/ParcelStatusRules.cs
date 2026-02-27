@@ -4,6 +4,8 @@ namespace ParcelTracking.Domain.Rules;
 
 public static class ParcelStatusRules
 {
+    public const int MaxDeliveryAttempts = 3;
+
     private static readonly Dictionary<ParcelStatus, HashSet<ParcelStatus>> AllowedTransitions = new()
     {
         [ParcelStatus.LabelCreated] = [ParcelStatus.PickedUp, ParcelStatus.Exception],

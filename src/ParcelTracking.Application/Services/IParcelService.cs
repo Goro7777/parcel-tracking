@@ -12,4 +12,5 @@ public interface IParcelService
     Task<ParcelDto> UpdateAsync(int id, JsonPatchDocument<ParcelPatchModel> patchDoc);
     Task<PagedResult<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams);
     Task<ParcelDto> ReportExceptionAsync(int parcelId, ExceptionReason reason);
+    Task<ParcelDto> RetryDeliveryAsync(int parcelId, RetryDeliveryRequest request);
 }

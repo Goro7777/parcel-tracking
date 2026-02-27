@@ -168,6 +168,50 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    [HttpPost("{id:int}/retry")]
+    [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ParcelDetailResponse>> RetryDelivery(
+        [FromRoute] int id,
+        [FromBody] RetryDeliveryRequest request)
+    {
+        try
+        {
+            var parcel = await _parcelService.RetryDeliveryAsync(id, request);
+            var response = MapToDetailResponse(parcel);
+            return Ok(response);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (InvalidParcelStatusException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Parcel Status",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (MaxDeliveryAttemptsReachedException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Maximum Delivery Attempts Reached",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (ArgumentException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Request",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
     [HttpPost("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

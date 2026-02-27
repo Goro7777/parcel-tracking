@@ -287,6 +287,84 @@ public partial class ParcelService : IParcelService
         return MapToParcelDto(parcel);
     }
 
+    public async Task<ParcelDto> RetryDeliveryAsync(int parcelId, RetryDeliveryRequest request)
+    {
+        var parcel = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .FirstOrDefaultAsync(p => p.Id == parcelId);
+
+        if (parcel is null)
+        {
+            throw new ParcelNotFoundException(parcelId);
+        }
+
+        if (parcel.Status != ParcelStatus.Exception)
+        {
+            throw new InvalidParcelStatusException(parcelId, parcel.Status, "retry delivery");
+        }
+
+        if (request.NewEstimatedDeliveryDate <= DateTimeOffset.UtcNow)
+        {
+            throw new ArgumentException(
+                "New estimated delivery date must be in the future",
+                nameof(request.NewEstimatedDeliveryDate));
+        }
+
+        if (parcel.DeliveryAttempts >= ParcelStatusRules.MaxDeliveryAttempts)
+        {
+            parcel.Status = ParcelStatus.Returned;
+            parcel.UpdatedAt = DateTimeOffset.UtcNow;
+
+            var returnEvent = new TrackingEvent
+            {
+                ParcelId = parcel.Id,
+                EventType = EventType.Returned,
+                Description = $"Parcel returned to sender after {ParcelStatusRules.MaxDeliveryAttempts} failed delivery attempts",
+                Timestamp = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+
+            _db.TrackingEvents.Add(returnEvent);
+            await _db.SaveChangesAsync();
+
+            _logger.LogWarning(
+                "Parcel {ParcelId} with tracking number {TrackingNumber} returned to sender after {Attempts} failed attempts",
+                parcel.Id, parcel.TrackingNumber, parcel.DeliveryAttempts);
+
+            throw new MaxDeliveryAttemptsReachedException(
+                parcel.Id,
+                parcel.DeliveryAttempts,
+                ParcelStatusRules.MaxDeliveryAttempts);
+        }
+
+        parcel.Status = ParcelStatus.InTransit;
+        parcel.EstimatedDeliveryDate = request.NewEstimatedDeliveryDate;
+        parcel.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var trackingEvent = new TrackingEvent
+        {
+            ParcelId = parcel.Id,
+            EventType = EventType.InTransit,
+            Description = $"Redelivery scheduled. New estimated delivery: {request.NewEstimatedDeliveryDate:yyyy-MM-dd}",
+            Timestamp = DateTimeOffset.UtcNow,
+            LocationCity = parcel.RecipientAddress?.City,
+            LocationState = parcel.RecipientAddress?.State,
+            LocationCountry = parcel.RecipientAddress?.CountryCode,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        _db.TrackingEvents.Add(trackingEvent);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Scheduled redelivery for parcel {ParcelId} with tracking number {TrackingNumber}. New EDD: {EstimatedDeliveryDate}",
+            parcel.Id, parcel.TrackingNumber, request.NewEstimatedDeliveryDate);
+
+        return MapToParcelDto(parcel);
+    }
+
     private static IQueryable<Parcel> ApplyFilters(
         IQueryable<Parcel> query,
         ParcelSearchParams searchParams)
