@@ -29,6 +29,7 @@ builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IParcelService, ParcelService>();
 builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
 builder.Services.AddScoped<IDeliveryConfirmationService, DeliveryConfirmationService>();
+builder.Services.AddScoped<IDeliveryEstimationService, DeliveryEstimationService>();
 
 // Response Caching
 builder.Services.AddResponseCaching();
