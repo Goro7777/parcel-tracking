@@ -257,7 +257,10 @@ public partial class ParcelService : IParcelService
 
         if (!ParcelStatusRules.IsExceptionEligible(parcel.Status))
         {
-            throw new InvalidParcelStatusException(parcelId, parcel.Status, "report exception");
+            throw new InvalidParcelStatusException(
+                parcelId,
+                parcel.Status,
+                $"Cannot report exception for parcel in {parcel.Status} status");
         }
 
         parcel.Status = ParcelStatus.Exception;
@@ -302,7 +305,11 @@ public partial class ParcelService : IParcelService
 
         if (parcel.Status != ParcelStatus.Exception)
         {
-            throw new InvalidParcelStatusException(parcelId, parcel.Status, "retry delivery");
+            throw new InvalidParcelStatusException(
+                parcelId,
+                parcel.Status,
+                $"Cannot retry delivery for parcel in {parcel.Status} status. " +
+                "Only parcels in Exception status can be retried.");
         }
 
         if (request.NewEstimatedDeliveryDate <= DateTimeOffset.UtcNow)
@@ -335,7 +342,6 @@ public partial class ParcelService : IParcelService
 
             throw new MaxDeliveryAttemptsReachedException(
                 parcel.Id,
-                parcel.DeliveryAttempts,
                 ParcelStatusRules.MaxDeliveryAttempts);
         }
 

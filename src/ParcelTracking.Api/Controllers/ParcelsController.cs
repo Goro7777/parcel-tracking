@@ -198,10 +198,14 @@ public class ParcelsController : ControllerBase
         }
         catch (MaxDeliveryAttemptsReachedException ex)
         {
-            return Problem(
-                detail: ex.Message,
-                title: "Maximum Delivery Attempts Reached",
-                statusCode: StatusCodes.Status400BadRequest);
+            var parcel = await _parcelService.GetByIdAsync(ex.ParcelId);
+            var response = MapToDetailResponse(parcel);
+
+            return BadRequest(new
+            {
+                message = ex.Message,
+                parcel = response
+            });
         }
         catch (ArgumentException ex)
         {

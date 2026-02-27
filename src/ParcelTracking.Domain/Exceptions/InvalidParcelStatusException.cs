@@ -7,8 +7,8 @@ public class InvalidParcelStatusException : Exception
     public int ParcelId { get; }
     public ParcelStatus CurrentStatus { get; }
 
-    public InvalidParcelStatusException(int parcelId, ParcelStatus currentStatus, string operation)
-        : base($"Cannot {operation} for parcel {parcelId} in {currentStatus} status")
+    public InvalidParcelStatusException(int parcelId, ParcelStatus currentStatus, string message)
+        : base(message)
     {
         ParcelId = parcelId;
         CurrentStatus = currentStatus;
