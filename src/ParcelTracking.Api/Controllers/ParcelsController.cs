@@ -34,6 +34,15 @@ public class ParcelsController : ControllerBase
         _logger = logger;
     }
 
+    [HttpGet("exceptions")]
+    [ProducesResponseType(typeof(List<ParcelDetailResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ParcelDetailResponse>>> GetExceptionParcels()
+    {
+        var parcels = await _parcelService.GetExceptionParcelsAsync();
+        var response = parcels.Select(MapToDetailResponse).ToList();
+        return Ok(response);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

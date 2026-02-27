@@ -371,6 +371,19 @@ public partial class ParcelService : IParcelService
         return MapToParcelDto(parcel);
     }
 
+    public async Task<List<ParcelDto>> GetExceptionParcelsAsync()
+    {
+        var parcels = await _db.Parcels
+            .Include(p => p.ShipperAddress)
+            .Include(p => p.RecipientAddress)
+            .Include(p => p.ContentItems)
+            .Where(p => p.Status == ParcelStatus.Exception)
+            .OrderBy(p => p.UpdatedAt)
+            .ToListAsync();
+
+        return parcels.Select(MapToParcelDto).ToList();
+    }
+
     private static IQueryable<Parcel> ApplyFilters(
         IQueryable<Parcel> query,
         ParcelSearchParams searchParams)

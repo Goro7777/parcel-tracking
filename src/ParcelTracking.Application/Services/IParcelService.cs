@@ -13,4 +13,5 @@ public interface IParcelService
     Task<PagedResult<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams);
     Task<ParcelDto> ReportExceptionAsync(int parcelId, ExceptionReason reason);
     Task<ParcelDto> RetryDeliveryAsync(int parcelId, RetryDeliveryRequest request);
+    Task<List<ParcelDto>> GetExceptionParcelsAsync();
 }
