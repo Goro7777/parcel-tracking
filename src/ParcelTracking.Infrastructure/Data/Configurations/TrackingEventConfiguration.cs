@@ -14,6 +14,8 @@ public class TrackingEventConfiguration : IEntityTypeConfiguration<TrackingEvent
             .ValueGeneratedOnAdd();
 
         builder.HasIndex(te => new { te.ParcelId, te.Timestamp });
-        builder.HasIndex(te => te.EventType);
+
+        // Composite index for analytics queries
+        builder.HasIndex(te => new { te.EventType, te.Timestamp });
     }
 }

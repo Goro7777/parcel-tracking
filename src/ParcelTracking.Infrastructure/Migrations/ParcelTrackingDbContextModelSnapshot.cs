@@ -355,7 +355,7 @@ namespace ParcelTracking.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EventType");
+                    b.HasIndex("EventType", "Timestamp");
 
                     b.HasIndex("ParcelId", "Timestamp");
 
