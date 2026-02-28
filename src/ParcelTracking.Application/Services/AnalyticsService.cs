@@ -36,11 +36,21 @@ public class AnalyticsService : IAnalyticsService
     }
 
     public async Task<DeliveryPerformanceDto> GetDeliveryPerformanceAsync(
-        DateTimeOffset from, 
-        DateTimeOffset to)
+        DateTimeOffset? from, 
+        DateTimeOffset? to)
     {
+        // Apply defaults
+        var fromDate = from ?? DateTimeOffset.UtcNow.AddDays(-30);
+        var toDate = to ?? DateTimeOffset.UtcNow;
+
+        // Validate date range
+        if (fromDate > toDate)
+        {
+            throw new ArgumentException("'from' date cannot be after 'to' date");
+        }
+
         var query = _db.Parcels
-            .Where(p => p.CreatedAt >= from && p.CreatedAt <= to);
+            .Where(p => p.CreatedAt >= fromDate && p.CreatedAt <= toDate);
 
         var totalParcels = await query.CountAsync();
 
@@ -48,8 +58,8 @@ public class AnalyticsService : IAnalyticsService
         {
             return new DeliveryPerformanceDto
             {
-                From = from,
-                To = to,
+                From = fromDate,
+                To = toDate,
                 TotalParcels = 0,
                 Delivered = 0,
                 InTransit = 0,
@@ -119,8 +129,8 @@ public class AnalyticsService : IAnalyticsService
 
         return new DeliveryPerformanceDto
         {
-            From = from,
-            To = to,
+            From = fromDate,
+            To = toDate,
             TotalParcels = totalParcels,
             Delivered = delivered,
             InTransit = inTransit,

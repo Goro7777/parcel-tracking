@@ -30,6 +30,7 @@ builder.Services.AddScoped<IParcelService, ParcelService>();
 builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
 builder.Services.AddScoped<IDeliveryConfirmationService, DeliveryConfirmationService>();
 builder.Services.AddScoped<IDeliveryEstimationService, DeliveryEstimationService>();
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 // Response Caching
 builder.Services.AddResponseCaching();
@@ -90,7 +91,21 @@ builder.Services.AddOpenApi(options =>
 });
 
 // Controllers
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+{
+    // Cache profiles for response caching
+    options.CacheProfiles.Add("RealTime", new Microsoft.AspNetCore.Mvc.CacheProfile
+    {
+        Duration = 60,  // 1 minute
+        Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.Any
+    });
+
+    options.CacheProfiles.Add("Analytics", new Microsoft.AspNetCore.Mvc.CacheProfile
+    {
+        Duration = 300,  // 5 minutes
+        Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.Any
+    });
+})
     .AddJsonOptions(options =>
     {
         // System.Text.Json: used for regular JSON serialization (default)
