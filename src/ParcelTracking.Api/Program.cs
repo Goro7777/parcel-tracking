@@ -7,6 +7,7 @@ using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
 using ParcelTracking.Api.ExceptionHandlers;
 using ParcelTracking.Api.HealthChecks;
+using ParcelTracking.Api.Middleware;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
@@ -222,6 +223,8 @@ if (app.Environment.IsDevelopment())
                .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
     });
 }
+
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
