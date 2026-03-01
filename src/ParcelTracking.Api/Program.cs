@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,35 @@ builder.Services.AddCors(options =>
         });
     }
 });
+
+// Rate Limiting (disabled in development/test for convenience)
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.AddPolicy("PerClient", context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 100,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+        options.OnRejected = async (context, ct) =>
+        {
+            context.HttpContext.Response.ContentType = "application/json";
+            await context.HttpContext.Response.WriteAsJsonAsync(new
+            {
+                title = "Too Many Requests",
+                status = 429,
+                detail = "Rate limit exceeded. Try again later."
+            }, ct);
+        };
+    });
+}
 
 // Authentication
 builder.Services.AddAuthentication("ApiKey")
@@ -198,6 +228,11 @@ app.UseStatusCodePages();
 
 app.UseCors();
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseRateLimiter();
+}
+
 app.UseResponseCaching();
 
 app.UseAuthentication();
@@ -207,12 +242,12 @@ app.UseAuthorization();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-});
+}).DisableRateLimiting();
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready")
-});
+}).DisableRateLimiting();
 
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
@@ -235,9 +270,16 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 
         await context.Response.WriteAsJsonAsync(response);
     }
-});
+}).DisableRateLimiting();
 
-app.MapControllers();
+if (app.Environment.IsDevelopment())
+{
+    app.MapControllers();
+}
+else
+{
+    app.MapControllers().RequireRateLimiting("PerClient");
+}
 
 app.Run();
 
