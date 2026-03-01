@@ -1,6 +1,238 @@
-@ParcelTracking.Api_HostAddress = http://localhost:5248
+@baseUrl = http://localhost:5248
+@apiKey = dev-test-key-12345
 
-GET {{ParcelTracking.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register sender address
+POST {{baseUrl}}/api/v1/addresses
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
 
-###
+{
+  "street1": "123 Sender St",
+  "city": "Austin",
+  "state": "TX",
+  "postalCode": "73301",
+  "countryCode": "US",
+  "isResidential": false,
+  "contactName": "Sender Corp",
+  "phone": "+1-512-555-1234"
+}
+
+### Register recipient address
+POST {{baseUrl}}/api/v1/addresses
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "street1": "456 Receiver Ave",
+  "city": "Seattle",
+  "state": "WA",
+  "postalCode": "98101",
+  "countryCode": "US",
+  "isResidential": true,
+  "contactName": "John Doe",
+  "phone": "+1-206-555-5678"
+}
+
+### Register a parcel
+POST {{baseUrl}}/api/v1/parcels
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "shipperAddressId": 1,
+  "recipientAddressId": 2,
+  "serviceType": "Standard",
+  "description": "Electronics shipment",
+  "weight": { "value": 2.5, "unit": "Kg" },
+  "dimensions": { "length": 30, "width": 20, "height": 15, "unit": "Cm" },
+  "declaredValue": { "amount": 150.00, "currency": "USD" },
+  "contentItems": [
+    {
+      "description": "Laptop",
+      "quantity": 1,
+      "unitValue": 150.00,
+      "currency": "USD",
+      "weight": 2.5,
+      "weightUnit": "Kg",
+      "hsCode": "8471.30",
+      "countryOfOrigin": "US"
+    }
+  ]
+}
+
+### Add tracking event - picked up
+POST {{baseUrl}}/api/v1/parcels/1/events
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "timestamp": "2026-03-01T10:00:00Z",
+  "eventType": "PickedUp",
+  "description": "Package collected from sender",
+  "locationCity": "Austin",
+  "locationState": "TX",
+  "locationCountry": "US"
+}
+
+### Add tracking event - in transit
+POST {{baseUrl}}/api/v1/parcels/1/events
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "timestamp": "2026-03-01T14:00:00Z",
+  "eventType": "InTransit",
+  "description": "In transit to destination",
+  "locationCity": "Dallas",
+  "locationState": "TX",
+  "locationCountry": "US"
+}
+
+### Add tracking event - out for delivery
+POST {{baseUrl}}/api/v1/parcels/1/events
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "timestamp": "2026-03-02T08:00:00Z",
+  "eventType": "OutForDelivery",
+  "description": "Out for delivery",
+  "locationCity": "Seattle",
+  "locationState": "WA",
+  "locationCountry": "US"
+}
+
+### Add tracking event - delivered
+POST {{baseUrl}}/api/v1/parcels/1/events
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "timestamp": "2026-03-02T15:30:00Z",
+  "eventType": "Delivered",
+  "description": "Delivered to recipient",
+  "locationCity": "Seattle",
+  "locationState": "WA",
+  "locationCountry": "US"
+}
+
+### Create delivery confirmation
+POST {{baseUrl}}/api/v1/parcels/PKT-00000001/delivery-confirmation
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "receivedBy": "John Doe",
+  "deliveryLocation": "Front porch",
+  "deliveredAt": "2026-03-02T15:30:00Z"
+}
+
+### Get parcel by ID
+GET {{baseUrl}}/api/v1/parcels/1
+X-Api-Key: {{apiKey}}
+
+### Get tracking by tracking number
+GET {{baseUrl}}/api/v1/tracking/PKT-00000001
+
+### Get parcel tracking history
+GET {{baseUrl}}/api/v1/parcels/1/events
+X-Api-Key: {{apiKey}}
+
+### Search parcels by status
+GET {{baseUrl}}/api/v1/parcels?status=InTransit&pageSize=10
+X-Api-Key: {{apiKey}}
+
+### Search parcels by date range
+GET {{baseUrl}}/api/v1/parcels?createdFrom=2026-03-01&createdTo=2026-03-31&pageSize=20
+X-Api-Key: {{apiKey}}
+
+### Get exception parcels
+GET {{baseUrl}}/api/v1/parcels/exceptions
+X-Api-Key: {{apiKey}}
+
+### Report exception
+POST {{baseUrl}}/api/v1/parcels/1/exception
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "reason": "RecipientUnavailable"
+}
+
+### Retry delivery
+POST {{baseUrl}}/api/v1/parcels/1/retry
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "newEstimatedDeliveryDate": "2026-03-05T00:00:00Z"
+}
+
+### Partial update parcel (JSON Patch)
+PATCH {{baseUrl}}/api/v1/parcels/1
+Content-Type: application/json-patch+json
+X-Api-Key: {{apiKey}}
+
+[
+  {
+    "op": "replace",
+    "path": "/description",
+    "value": "Updated description"
+  }
+]
+
+### Get delivery estimate
+GET {{baseUrl}}/api/v1/parcels/1/delivery-estimate
+X-Api-Key: {{apiKey}}
+
+### Recalculate delivery estimate
+PUT {{baseUrl}}/api/v1/parcels/1/delivery-estimate/recalculate
+X-Api-Key: {{apiKey}}
+
+### Get delivery confirmation
+GET {{baseUrl}}/api/v1/parcels/PKT-00000001/delivery-confirmation
+X-Api-Key: {{apiKey}}
+
+### Get all addresses
+GET {{baseUrl}}/api/v1/addresses?page=1&pageSize=50
+X-Api-Key: {{apiKey}}
+
+### Get address by ID
+GET {{baseUrl}}/api/v1/addresses/1
+X-Api-Key: {{apiKey}}
+
+### Update address
+PUT {{baseUrl}}/api/v1/addresses/1
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "street1": "123 Updated St",
+  "city": "Austin",
+  "state": "TX",
+  "postalCode": "73301",
+  "countryCode": "US",
+  "isResidential": false,
+  "contactName": "Sender Corp",
+  "phone": "+1-512-555-1234"
+}
+
+### Delete address
+DELETE {{baseUrl}}/api/v1/addresses/999
+X-Api-Key: {{apiKey}}
+
+### Get analytics - parcel count by status
+GET {{baseUrl}}/api/v1/analytics/parcel-count-by-status
+X-Api-Key: {{apiKey}}
+
+### Get delivery performance (default 30 days)
+GET {{baseUrl}}/api/v1/analytics/delivery-performance
+X-Api-Key: {{apiKey}}
+
+### Get delivery performance (custom date range)
+GET {{baseUrl}}/api/v1/analytics/delivery-performance?from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z
+X-Api-Key: {{apiKey}}
+
+### Health check
+GET {{baseUrl}}/health
+
