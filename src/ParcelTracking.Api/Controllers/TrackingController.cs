@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
@@ -7,8 +8,13 @@ using ParcelTracking.Application.Helpers;
 
 namespace ParcelTracking.Api.Controllers;
 
+/// <summary>
+/// Provides public parcel tracking by tracking number.
+/// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
+[Tags("Tracking")]
 public class TrackingController : ControllerBase
 {
     private readonly IParcelService _parcelService;
@@ -22,6 +28,19 @@ public class TrackingController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Retrieves parcel tracking information by tracking number.
+    /// </summary>
+    /// <param name="trackingNumber">The parcel's unique tracking number (e.g., PKT-00000001).</param>
+    /// <returns>Tracking information including status, location, and delivery details.</returns>
+    /// <response code="200">Returns the tracking information for the parcel.</response>
+    /// <response code="404">Parcel with the given tracking number was not found.</response>
+    /// <remarks>
+    /// This endpoint provides customer-facing tracking information without requiring authentication.
+    /// Returns the current status, recipient location (city/state only for privacy), weight, ship date,
+    /// delivery date (if delivered), days in transit, and delivery status. Use this for public tracking
+    /// pages where customers can check their parcel status using only the tracking number.
+    /// </remarks>
     [HttpGet("{trackingNumber}")]
     [ProducesResponseType(typeof(TrackingResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

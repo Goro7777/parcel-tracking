@@ -118,8 +118,13 @@ public class AddressesController : ControllerBase
     /// <param name="id">The address ID.</param>
     /// <returns>No content on success.</returns>
     /// <response code="204">Address deleted successfully.</response>
-    /// <response code="404">Address not found.</response>
-    /// <response code="409">Address cannot be deleted (in use by parcels).</response>
+    /// <response code="404">Address with the specified ID was not found.</response>
+    /// <response code="409">Address cannot be deleted because it is referenced by existing parcels.</response>
+    /// <remarks>
+    /// Addresses that are currently in use as shipper or recipient addresses for any parcel
+    /// cannot be deleted to maintain data integrity. The operation will return 409 Conflict
+    /// if deletion is attempted on an address with existing parcel references.
+    /// </remarks>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

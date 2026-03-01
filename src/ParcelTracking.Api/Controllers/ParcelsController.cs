@@ -125,9 +125,14 @@ public class ParcelsController : ControllerBase
     /// </summary>
     /// <param name="request">The parcel registration details including addresses, weight, dimensions, and content items.</param>
     /// <returns>The newly created parcel with its assigned tracking number.</returns>
-    /// <response code="201">Parcel registered successfully.</response>
-    /// <response code="400">Validation failed (invalid content items, HS codes, or weights).</response>
-    /// <response code="404">One or both addresses not found.</response>
+    /// <response code="201">Parcel registered successfully with a unique tracking number.</response>
+    /// <response code="400">Validation failed - invalid content items, missing HS codes, or weight mismatch.</response>
+    /// <response code="404">One or both addresses not found in the system.</response>
+    /// <remarks>
+    /// The parcel is created with status LabelCreated. A unique tracking number is automatically
+    /// generated. Content items must include valid HS codes for customs. The sum of content item
+    /// weights must match the declared parcel weight within 5% tolerance.
+    /// </remarks>
     [HttpPost]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -164,11 +169,15 @@ public class ParcelsController : ControllerBase
     /// <param name="patchDoc">JSON Patch document with operations (replace, add, remove).</param>
     /// <returns>The updated parcel.</returns>
     /// <response code="200">Parcel updated successfully.</response>
-    /// <response code="404">Parcel not found.</response>
-    /// <response code="422">Invalid status transition or parcel in terminal state.</response>
+    /// <response code="404">Parcel with the specified ID was not found.</response>
+    /// <response code="422">Invalid status transition or parcel is in a terminal state (Delivered/Returned).</response>
     /// <remarks>
-    /// Supports updating Status, Description, and ServiceType fields.
-    /// Status transitions must follow the parcel lifecycle rules.
+    /// Supports updating Status, Description, and ServiceType fields via JSON Patch operations.
+    /// Status transitions must follow the parcel lifecycle rules:
+    /// - LabelCreated ? PickedUp ? InTransit ? OutForDelivery ? Delivered
+    /// - Exception status can be entered from InTransit or OutForDelivery
+    /// - Terminal states (Delivered, Returned) cannot be changed
+    /// Invalid transitions will result in 422 Unprocessable Entity response.
     /// </remarks>
     [HttpPatch("{id:int}")]
     [Consumes("application/json-patch+json")]
@@ -198,11 +207,16 @@ public class ParcelsController : ControllerBase
     /// Reports a delivery exception for a parcel.
     /// </summary>
     /// <param name="id">The parcel ID.</param>
-    /// <param name="request">The exception reason (e.g., RecipientUnavailable, AddressNotFound).</param>
+    /// <param name="request">The exception reason (e.g., RecipientUnavailable, AddressNotFound, WeatherDelay).</param>
     /// <returns>The updated parcel with incremented delivery attempt count.</returns>
-    /// <response code="200">Exception reported successfully.</response>
-    /// <response code="400">Parcel not eligible for exception (invalid status).</response>
-    /// <response code="404">Parcel not found.</response>
+    /// <response code="200">Exception reported successfully, parcel moved to Exception status.</response>
+    /// <response code="400">Parcel not eligible for exception - must be in InTransit or OutForDelivery status.</response>
+    /// <response code="404">Parcel with the specified ID was not found.</response>
+    /// <remarks>
+    /// Only parcels in InTransit or OutForDelivery status can have exceptions reported.
+    /// The delivery attempt count is automatically incremented. After 3 failed attempts,
+    /// the parcel is automatically returned to sender on the next retry attempt.
+    /// </remarks>
     [HttpPost("{id:int}/exception")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -238,12 +252,15 @@ public class ParcelsController : ControllerBase
     /// </summary>
     /// <param name="id">The parcel ID.</param>
     /// <param name="request">The new estimated delivery date for the retry attempt.</param>
-    /// <returns>The updated parcel transitioned back to InTransit.</returns>
-    /// <response code="200">Retry scheduled successfully.</response>
-    /// <response code="400">Max delivery attempts reached (parcel returned to sender) or invalid request.</response>
-    /// <response code="404">Parcel not found.</response>
+    /// <returns>The updated parcel transitioned back to InTransit status.</returns>
+    /// <response code="200">Retry scheduled successfully, parcel moved back to InTransit.</response>
+    /// <response code="400">Max delivery attempts reached (3 attempts) - parcel automatically returned to sender, or invalid date provided.</response>
+    /// <response code="404">Parcel with the specified ID was not found.</response>
     /// <remarks>
-    /// After 3 failed delivery attempts, the parcel is automatically returned to sender.
+    /// Only parcels in Exception status can be retried. The parcel is moved back to InTransit status
+    /// with an updated estimated delivery date. After 3 failed delivery attempts, attempting a retry
+    /// will automatically transition the parcel to Returned status and return a 400 Bad Request response
+    /// with details about the max attempts reached. The new estimated delivery date must be in the future.
     /// </remarks>
     [HttpPost("{id:int}/retry")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
@@ -296,13 +313,19 @@ public class ParcelsController : ControllerBase
     /// <summary>
     /// Creates a delivery confirmation for a delivered parcel.
     /// </summary>
-    /// <param name="trackingNumber">The parcel's tracking number.</param>
-    /// <param name="request">Delivery confirmation details including recipient name and signature.</param>
-    /// <returns>The created delivery confirmation.</returns>
-    /// <response code="201">Delivery confirmation created successfully.</response>
-    /// <response code="400">Invalid request (future date, invalid signature, or parcel not delivered).</response>
-    /// <response code="404">Parcel not found.</response>
-    /// <response code="409">Delivery confirmation already exists.</response>
+    /// <param name="trackingNumber">The parcel's unique tracking number.</param>
+    /// <param name="request">Delivery confirmation details including recipient name, location, signature, and timestamp.</param>
+    /// <returns>The created delivery confirmation with proof of delivery.</returns>
+    /// <response code="201">Delivery confirmation created successfully and parcel ActualDeliveryDate updated.</response>
+    /// <response code="400">Invalid request - delivery date in the future, signature not valid base64, or parcel not in Delivered status.</response>
+    /// <response code="404">Parcel with the given tracking number was not found.</response>
+    /// <response code="409">Delivery confirmation already exists for this parcel - duplicates not allowed.</response>
+    /// <remarks>
+    /// Only parcels in Delivered status can have delivery confirmations created. The confirmation
+    /// includes who received the parcel, where it was delivered, and optionally a base64-encoded
+    /// signature image. The delivery timestamp cannot be in the future. Each parcel can only have
+    /// one delivery confirmation - attempting to create a duplicate will result in 409 Conflict.
+    /// </remarks>
     [HttpPost("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

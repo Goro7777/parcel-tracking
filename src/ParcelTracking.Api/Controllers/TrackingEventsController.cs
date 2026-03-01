@@ -27,10 +27,16 @@ public class TrackingEventsController : ControllerBase
     /// </summary>
     /// <param name="parcelId">The parcel ID.</param>
     /// <param name="request">The tracking event details (type, location, timestamp, description).</param>
-    /// <returns>The created tracking event.</returns>
-    /// <response code="201">Tracking event created successfully.</response>
-    /// <response code="400">Invalid event timestamp (cannot be in the future or before parcel creation).</response>
-    /// <response code="404">Parcel not found.</response>
+    /// <returns>The created tracking event with all location and timestamp details.</returns>
+    /// <response code="201">Tracking event created successfully and added to parcel history.</response>
+    /// <response code="400">Invalid event timestamp - cannot be in the future or before parcel creation date.</response>
+    /// <response code="404">Parcel with the specified ID was not found in the system.</response>
+    /// <remarks>
+    /// Events are used to track parcel movement through the delivery network. The timestamp must be
+    /// chronologically valid (not in the future, not before the parcel was created). Location details
+    /// (city, state, country) are optional but recommended for tracking accuracy. The event is appended
+    /// to the parcel's tracking history and can be retrieved via the Get Event History endpoint.
+    /// </remarks>
     [HttpPost]
     [ProducesResponseType(typeof(TrackingEventDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -68,12 +74,18 @@ public class TrackingEventsController : ControllerBase
     /// Retrieves the tracking event history for a parcel, optionally filtered by date range.
     /// </summary>
     /// <param name="parcelId">The parcel ID.</param>
-    /// <param name="from">Optional start date for filtering events.</param>
-    /// <param name="to">Optional end date for filtering events.</param>
-    /// <returns>List of tracking events ordered by timestamp.</returns>
-    /// <response code="200">Returns the tracking event history.</response>
-    /// <response code="400">Invalid date range (from date after to date).</response>
-    /// <response code="404">Parcel not found.</response>
+    /// <param name="from">Optional start date for filtering events (inclusive).</param>
+    /// <param name="to">Optional end date for filtering events (inclusive).</param>
+    /// <returns>List of tracking events ordered by timestamp (oldest first).</returns>
+    /// <response code="200">Returns the tracking event history for the parcel.</response>
+    /// <response code="400">Invalid date range - 'from' date is after 'to' date.</response>
+    /// <response code="404">Parcel with the specified ID was not found.</response>
+    /// <remarks>
+    /// Returns all tracking events for a parcel in chronological order. If no date filters are
+    /// provided, returns the complete history. Date filtering is inclusive - events matching
+    /// exactly the 'from' or 'to' dates are included in results. Use this endpoint to display
+    /// tracking progress to customers or for audit trails.
+    /// </remarks>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<TrackingEventDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

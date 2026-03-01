@@ -24,8 +24,14 @@ public class AnalyticsController : ControllerBase
     /// <summary>
     /// Returns the current count of parcels in each status.
     /// </summary>
-    /// <returns>List of status counts for pipeline monitoring.</returns>
-    /// <response code="200">Returns the parcel counts grouped by status.</response>
+    /// <returns>List of status counts for pipeline monitoring and operations dashboard.</returns>
+    /// <response code="200">Returns the parcel counts grouped by status - all 7 statuses included even if zero.</response>
+    /// <remarks>
+    /// Returns real-time counts for all parcel statuses: LabelCreated, PickedUp, InTransit,
+    /// OutForDelivery, Delivered, Exception, and Returned. Even statuses with zero parcels
+    /// are included for consistent response structure. Response is cached for 60 seconds.
+    /// Use this endpoint for operations dashboards to monitor pipeline health.
+    /// </remarks>
     [HttpGet("parcel-count-by-status")]
     [ResponseCache(CacheProfileName = "RealTime")]
     [ProducesResponseType(typeof(List<ParcelCountByStatusDto>), StatusCodes.Status200OK)]
@@ -38,11 +44,19 @@ public class AnalyticsController : ControllerBase
     /// <summary>
     /// Returns delivery performance statistics for a given date range.
     /// </summary>
-    /// <param name="from">Start date (defaults to 30 days ago).</param>
-    /// <param name="to">End date (defaults to now).</param>
-    /// <returns>Aggregated delivery metrics including on-time percentage and average delivery time.</returns>
-    /// <response code="200">Returns delivery performance statistics.</response>
-    /// <response code="400">Invalid date range (from date after to date).</response>
+    /// <param name="from">Start date for the analysis period (defaults to 30 days ago if not provided).</param>
+    /// <param name="to">End date for the analysis period (defaults to current time if not provided).</param>
+    /// <returns>Aggregated delivery metrics including total parcels, status breakdown, on-time percentage, and average delivery time.</returns>
+    /// <response code="200">Returns comprehensive delivery performance statistics for the specified date range.</response>
+    /// <response code="400">Invalid date range - 'from' date is after 'to' date.</response>
+    /// <remarks>
+    /// Calculates key performance indicators for parcel delivery operations within a date range.
+    /// Metrics include: total parcel count, delivered count, in-transit count (includes PickedUp,
+    /// InTransit, and OutForDelivery statuses), exception count, average delivery time in hours,
+    /// and on-time delivery percentage. If no date range is specified, defaults to the last 30 days.
+    /// Response is cached for 5 minutes and varies by query parameters (each date range gets its own
+    /// cache entry). Use this for management reports and operational performance monitoring.
+    /// </remarks>
     [HttpGet("delivery-performance")]
     [ResponseCache(CacheProfileName = "Analytics", VaryByQueryKeys = new[] { "from", "to" })]
     [ProducesResponseType(typeof(DeliveryPerformanceDto), StatusCodes.Status200OK)]
