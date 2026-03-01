@@ -233,6 +233,12 @@ X-Api-Key: {{apiKey}}
 GET {{baseUrl}}/api/v1/analytics/delivery-performance?from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z
 X-Api-Key: {{apiKey}}
 
-### Health check
+### Health check - detailed status
 GET {{baseUrl}}/health
+
+### Health check - liveness probe
+GET {{baseUrl}}/health/live
+
+### Health check - readiness probe
+GET {{baseUrl}}/health/ready
 
