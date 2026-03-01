@@ -53,8 +53,8 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
             Email = "jane@example.com"
         };
 
-        var shipperResponse = await _client.PostAsJsonAsync("/api/addresses", shipperRequest);
-        var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
+        var shipperResponse = await _client.PostAsJsonAsync("/api/v1/addresses", shipperRequest);
+        var recipientResponse = await _client.PostAsJsonAsync("/api/v1/addresses", recipientRequest);
 
         var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressDto>();
         var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>();
@@ -85,7 +85,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         };
 
         // Act
-        var response = await _client.PostAsJsonAsync("/api/parcels", parcelRequest);
+        var response = await _client.PostAsJsonAsync("/api/v1/parcels", parcelRequest);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -113,7 +113,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
             Email = "jane@example.com"
         };
 
-        var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
+        var recipientResponse = await _client.PostAsJsonAsync("/api/v1/addresses", recipientRequest);
         var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>();
 
         var parcelRequest = new RegisterParcelRequest
@@ -142,7 +142,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
         };
 
         // Act
-        var response = await _client.PostAsJsonAsync("/api/parcels", parcelRequest);
+        var response = await _client.PostAsJsonAsync("/api/v1/parcels", parcelRequest);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

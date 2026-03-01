@@ -34,7 +34,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Standard);
 
         // Act
-        var response = await _client.GetAsync($"/api/parcels/{parcel.Id}/delivery-estimate");
+        var response = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -60,7 +60,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Express);
 
         // Act
-        var response = await _client.GetAsync($"/api/parcels/{parcel.Id}/delivery-estimate");
+        var response = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -85,7 +85,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Overnight);
 
         // Act
-        var response = await _client.GetAsync($"/api/parcels/{parcel.Id}/delivery-estimate");
+        var response = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -107,7 +107,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Economy);
 
         // Act
-        var response = await _client.GetAsync($"/api/parcels/{parcel.Id}/delivery-estimate");
+        var response = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -125,7 +125,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
     public async Task GetDeliveryEstimate_NonExistentParcel_ReturnsNotFound()
     {
         // Act
-        var response = await _client.GetAsync("/api/parcels/99999/delivery-estimate");
+        var response = await _client.GetAsync("/api/v1/parcels/99999/delivery-estimate");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -140,11 +140,11 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Standard);
 
         // Get initial estimate
-        var initialResponse = await _client.GetAsync($"/api/parcels/{parcel.Id}/delivery-estimate");
+        var initialResponse = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate");
         var initialEstimate = await initialResponse.Content.ReadFromJsonAsync<EstimatedDeliveryDto>(JsonOptions);
 
         // Act - Recalculate
-        var response = await _client.PutAsync($"/api/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
+        var response = await _client.PutAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
 
         // Assert
         if (!response.IsSuccessStatusCode)
@@ -180,10 +180,10 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
             Timestamp = DateTimeOffset.UtcNow,
             Description = "Package in transit"
         };
-        await _client.PostAsJsonAsync($"/api/parcels/{parcel.TrackingNumber}/tracking-events", trackingEventRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcel.TrackingNumber}/tracking-events", trackingEventRequest);
 
         // Act - Recalculate
-        var response = await _client.PutAsync($"/api/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
+        var response = await _client.PutAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -206,7 +206,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Express);
 
         // Act
-        var response = await _client.PutAsync($"/api/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
+        var response = await _client.PutAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -220,7 +220,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
     public async Task RecalculateDeliveryEstimate_NonExistentParcel_ReturnsNotFound()
     {
         // Act
-        var response = await _client.PutAsync("/api/parcels/99999/delivery-estimate/recalculate", null);
+        var response = await _client.PutAsync("/api/v1/parcels/99999/delivery-estimate/recalculate", null);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -235,12 +235,12 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var parcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Standard);
 
         // Act - Recalculate
-        var recalculateResponse = await _client.PutAsync($"/api/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
+        var recalculateResponse = await _client.PutAsync($"/api/v1/parcels/{parcel.Id}/delivery-estimate/recalculate", null);
         Assert.Equal(HttpStatusCode.OK, recalculateResponse.StatusCode);
         var estimate = await recalculateResponse.Content.ReadFromJsonAsync<EstimatedDeliveryDto>(JsonOptions);
 
         // Get parcel details to verify it was updated
-        var parcelResponse = await _client.GetAsync($"/api/parcels/{parcel.Id}");
+        var parcelResponse = await _client.GetAsync($"/api/v1/parcels/{parcel.Id}");
         Assert.Equal(HttpStatusCode.OK, parcelResponse.StatusCode);
         var updatedParcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
 
@@ -260,8 +260,8 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
         var overnightParcel = await RegisterParcelAsync(shipperAddress.Id, recipientAddress.Id, ServiceType.Overnight);
 
         // Act
-        var economyResponse = await _client.GetAsync($"/api/parcels/{economyParcel.Id}/delivery-estimate");
-        var overnightResponse = await _client.GetAsync($"/api/parcels/{overnightParcel.Id}/delivery-estimate");
+        var economyResponse = await _client.GetAsync($"/api/v1/parcels/{economyParcel.Id}/delivery-estimate");
+        var overnightResponse = await _client.GetAsync($"/api/v1/parcels/{overnightParcel.Id}/delivery-estimate");
 
         // Assert
         var economyEstimate = await economyResponse.Content.ReadFromJsonAsync<EstimatedDeliveryDto>(JsonOptions);
@@ -301,7 +301,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
             Phone = "555-1234"
         };
 
-        var response = await _client.PostAsJsonAsync("/api/addresses", address);
+        var response = await _client.PostAsJsonAsync("/api/v1/addresses", address);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -339,7 +339,7 @@ public class DeliveryEstimationEndpointsTests : IClassFixture<CustomWebApplicati
             }
         };
 
-        var response = await _client.PostAsJsonAsync("/api/parcels", registerRequest);
+        var response = await _client.PostAsJsonAsync("/api/v1/parcels", registerRequest);
 
         if (!response.IsSuccessStatusCode)
         {

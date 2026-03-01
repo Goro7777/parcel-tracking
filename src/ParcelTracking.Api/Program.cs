@@ -49,7 +49,22 @@ builder.Services.AddAuthentication("ApiKey")
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddOpenApi(options =>
+// API Versioning
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new Asp.Versioning.ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new Asp.Versioning.UrlSegmentApiVersionReader();
+})
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+
+// OpenAPI document for v1
+builder.Services.AddOpenApi("v1", options =>
 {
     options.AddDocumentTransformer(async (document, context, cancellationToken) =>
     {
@@ -139,8 +154,13 @@ if (args.Contains("--seed"))
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi("/openapi/v1.json");
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Parcel Tracking API v1")
+               .WithTheme(ScalarTheme.Purple)
+               .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+    });
 }
 
 app.UseExceptionHandler();

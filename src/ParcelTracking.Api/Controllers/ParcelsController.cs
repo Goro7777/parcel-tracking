@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Asp.Versioning;
 using ParcelTracking.Application.DTOs.DeliveryConfirmations;
 using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
@@ -18,7 +19,8 @@ namespace ParcelTracking.Api.Controllers;
 /// Manages parcel registration, tracking, and lifecycle operations.
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Tags("Parcels")]
 public class ParcelsController : ControllerBase
 {

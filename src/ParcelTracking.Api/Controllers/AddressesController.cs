@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Addresses;
@@ -9,7 +10,8 @@ namespace ParcelTracking.Api.Controllers;
 /// Manages address entities for shipper and recipient information.
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Tags("Addresses")]
 public class AddressesController : ControllerBase
 {

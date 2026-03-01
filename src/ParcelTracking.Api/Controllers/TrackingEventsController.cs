@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Asp.Versioning;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Services;
 
@@ -9,7 +10,8 @@ namespace ParcelTracking.Api.Controllers;
 /// Manages tracking events for parcels (scan events, location updates, status changes).
 /// </summary>
 [ApiController]
-[Route("api/parcels/{parcelId}/events")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/parcels/{parcelId}/events")]
 [Tags("Tracking Events")]
 public class TrackingEventsController : ControllerBase
 {

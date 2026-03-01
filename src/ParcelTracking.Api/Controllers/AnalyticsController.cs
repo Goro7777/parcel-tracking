@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Analytics;
 using ParcelTracking.Application.Services;
 
@@ -8,7 +9,8 @@ namespace ParcelTracking.Api.Controllers;
 /// Provides analytics and operational insights for parcel tracking.
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Tags("Analytics")]
 public class AnalyticsController : ControllerBase
 {

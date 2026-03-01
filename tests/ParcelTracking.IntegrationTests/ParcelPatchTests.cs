@@ -33,7 +33,7 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
             "application/json-patch+json");
 
         return await _client.SendAsync(
-            new HttpRequestMessage(HttpMethod.Patch, $"/api/parcels/{id}")
+            new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/parcels/{id}")
             {
                 Content = content
             });
@@ -66,8 +66,8 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
             Phone = "555-5678"
         };
 
-        var shipperResponse = await _client.PostAsJsonAsync("/api/addresses", shipperRequest);
-        var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
+        var shipperResponse = await _client.PostAsJsonAsync("/api/v1/addresses", shipperRequest);
+        var recipientResponse = await _client.PostAsJsonAsync("/api/v1/addresses", recipientRequest);
 
         var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressDto>();
         var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>();
@@ -98,7 +98,7 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
             }
         };
 
-        var parcelResponse = await _client.PostAsJsonAsync("/api/parcels", parcelRequest);
+        var parcelResponse = await _client.PostAsJsonAsync("/api/v1/parcels", parcelRequest);
         var parcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
 
         // If status needs to be changed from default LabelCreated

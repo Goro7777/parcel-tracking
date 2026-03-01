@@ -40,7 +40,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -69,7 +69,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -95,7 +95,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -120,7 +120,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -145,7 +145,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -171,7 +171,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -194,7 +194,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            "/api/parcels/PKG-NONEXISTENT/delivery-confirmation",
+            "/api/v1/parcels/PKG-NONEXISTENT/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -219,7 +219,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -245,12 +245,12 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // First confirmation - should succeed
         await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Act: Try to create duplicate
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Assert
@@ -275,12 +275,12 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
         };
 
         await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Act
         var response = await _client.GetAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation");
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -310,12 +310,12 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
         };
 
         await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Act
         var response = await _client.GetAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation");
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation");
 
         // Assert
         var detail = await response.Content.ReadFromJsonAsync<DeliveryConfirmationDetailDto>(JsonOptions);
@@ -328,7 +328,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
     {
         // Act
         var response = await _client.GetAsync(
-            "/api/parcels/PKG-NONEXISTENT/delivery-confirmation");
+            "/api/v1/parcels/PKG-NONEXISTENT/delivery-confirmation");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -345,7 +345,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
         // Act
         var response = await _client.GetAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation");
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -373,12 +373,12 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
         };
 
         await _client.PostAsJsonAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation",
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation",
             confirmationRequest);
 
         // Act
         var response = await _client.GetAsync(
-            $"/api/parcels/{trackingNumber}/delivery-confirmation");
+            $"/api/v1/parcels/{trackingNumber}/delivery-confirmation");
 
         // Assert
         var detail = await response.Content.ReadFromJsonAsync<DeliveryConfirmationDetailDto>(JsonOptions);
@@ -423,8 +423,8 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
             Email = "jane@example.com"
         };
 
-        var shipperResponse = await _client.PostAsJsonAsync("/api/addresses", shipperRequest);
-        var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
+        var shipperResponse = await _client.PostAsJsonAsync("/api/v1/addresses", shipperRequest);
+        var recipientResponse = await _client.PostAsJsonAsync("/api/v1/addresses", recipientRequest);
 
         var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressDto>(JsonOptions);
         var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>(JsonOptions);
@@ -455,7 +455,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
             }
         };
 
-        var parcelResponse = await _client.PostAsJsonAsync("/api/parcels", parcelRequest);
+        var parcelResponse = await _client.PostAsJsonAsync("/api/v1/parcels", parcelRequest);
         var parcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
 
         // Update status following valid transitions if needed
@@ -474,7 +474,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
                 ]";
 
                 var patchResponse = await _client.PatchAsync(
-                    $"/api/parcels/{parcel!.Id}",
+                    $"/api/v1/parcels/{parcel!.Id}",
                     new StringContent(patchDoc, System.Text.Encoding.UTF8, "application/json-patch+json"));
 
                 patchResponse.EnsureSuccessStatusCode();

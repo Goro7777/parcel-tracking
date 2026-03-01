@@ -27,7 +27,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetParcelCountByStatus_ReturnsAllStatusesIncludingZeros()
     {
         // Act
-        var response = await _client.GetAsync("/api/analytics/parcel-count-by-status");
+        var response = await _client.GetAsync("/api/v1/analytics/parcel-count-by-status");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -56,7 +56,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetParcelCountByStatus_SetsCacheControlHeader()
     {
         // Act
-        var response = await _client.GetAsync("/api/analytics/parcel-count-by-status");
+        var response = await _client.GetAsync("/api/v1/analytics/parcel-count-by-status");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -68,7 +68,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetDeliveryPerformance_ReturnsValidStructure()
     {
         // Act
-        var response = await _client.GetAsync("/api/analytics/delivery-performance");
+        var response = await _client.GetAsync("/api/v1/analytics/delivery-performance");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -89,7 +89,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetDeliveryPerformance_WithDefaultDateRange_ReturnsCorrectDateRange()
     {
         // Act - No date parameters, should default to last 30 days
-        var response = await _client.GetAsync("/api/analytics/delivery-performance");
+        var response = await _client.GetAsync("/api/v1/analytics/delivery-performance");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -119,7 +119,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
         var fromParam = HttpUtility.UrlEncode(from.ToString("o"));
         var toParam = HttpUtility.UrlEncode(to.ToString("o"));
         var response = await _client.GetAsync(
-            $"/api/analytics/delivery-performance?from={fromParam}&to={toParam}");
+            $"/api/v1/analytics/delivery-performance?from={fromParam}&to={toParam}");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -146,7 +146,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
         var fromParam = HttpUtility.UrlEncode(from.ToString("o"));
         var toParam = HttpUtility.UrlEncode(to.ToString("o"));
         var response = await _client.GetAsync(
-            $"/api/analytics/delivery-performance?from={fromParam}&to={toParam}");
+            $"/api/v1/analytics/delivery-performance?from={fromParam}&to={toParam}");
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -159,7 +159,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetDeliveryPerformance_SetsCacheControlHeader()
     {
         // Act
-        var response = await _client.GetAsync("/api/analytics/delivery-performance");
+        var response = await _client.GetAsync("/api/v1/analytics/delivery-performance");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -185,14 +185,14 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
         var fromParam1 = HttpUtility.UrlEncode(lastWeek.ToString("o"));
         var toParam1 = HttpUtility.UrlEncode(yesterday.ToString("o"));
         var response1 = await _client.GetAsync(
-            $"/api/analytics/delivery-performance?from={fromParam1}&to={toParam1}");
+            $"/api/v1/analytics/delivery-performance?from={fromParam1}&to={toParam1}");
         var performance1 = await response1.Content.ReadFromJsonAsync<DeliveryPerformanceDto>(JsonOptions);
 
         // Act - Query including today (should find 1)
         var fromParam2 = HttpUtility.UrlEncode(yesterday.ToString("o"));
         var toParam2 = HttpUtility.UrlEncode(today.ToString("o"));
         var response2 = await _client.GetAsync(
-            $"/api/analytics/delivery-performance?from={fromParam2}&to={toParam2}");
+            $"/api/v1/analytics/delivery-performance?from={fromParam2}&to={toParam2}");
         var performance2 = await response2.Content.ReadFromJsonAsync<DeliveryPerformanceDto>(JsonOptions);
 
         // Assert
@@ -217,7 +217,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
             Phone = "555-1234"
         };
 
-        var response = await _client.PostAsJsonAsync("/api/addresses", address);
+        var response = await _client.PostAsJsonAsync("/api/v1/addresses", address);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<AddressResponse>(JsonOptions))!;
     }
@@ -249,7 +249,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
             }
         };
 
-        var response = await _client.PostAsJsonAsync("/api/parcels", request);
+        var response = await _client.PostAsJsonAsync("/api/v1/parcels", request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<ParcelResponse>(JsonOptions))!;
     }
@@ -265,7 +265,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
         ]";
 
         var response = await _client.PatchAsync(
-            $"/api/parcels/{parcelId}",
+            $"/api/v1/parcels/{parcelId}",
             new StringContent(patchDoc, System.Text.Encoding.UTF8, "application/json-patch+json"));
 
         response.EnsureSuccessStatusCode();
@@ -274,7 +274,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
     private async Task MarkAsDeliveredAsync(int parcelId)
     {
         // Get the parcel to find its tracking number
-        var getResponse = await _client.GetAsync($"/api/parcels/{parcelId}");
+        var getResponse = await _client.GetAsync($"/api/v1/parcels/{parcelId}");
         var parcel = await getResponse.Content.ReadFromJsonAsync<ParcelResponse>(JsonOptions);
 
         // Create delivery confirmation
@@ -285,7 +285,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
             DeliveredAt = DateTimeOffset.UtcNow
         };
 
-        await _client.PostAsJsonAsync($"/api/parcels/{parcel!.TrackingNumber}/delivery-confirmation", confirmation);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcel!.TrackingNumber}/delivery-confirmation", confirmation);
     }
 
     private class AddressResponse

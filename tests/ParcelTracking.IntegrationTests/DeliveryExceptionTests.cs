@@ -39,7 +39,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             exceptionRequest);
 
         // Assert
@@ -64,7 +64,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             exceptionRequest);
 
         // Assert
@@ -87,7 +87,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{nonExistentId}/exception",
+            $"/api/v1/parcels/{nonExistentId}/exception",
             exceptionRequest);
 
         // Assert
@@ -107,7 +107,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             exceptionRequest);
 
         // Assert
@@ -131,7 +131,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             exceptionRequest);
 
         // Assert
@@ -152,7 +152,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             invalidRequest);
 
         // Assert
@@ -171,17 +171,17 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         };
 
         // Act: Report first exception
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
 
         // Retry to get back to InTransit
         var retryRequest = new RetryDeliveryRequest
         {
             NewEstimatedDeliveryDate = DateTimeOffset.UtcNow.AddDays(1)
         };
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/retry", retryRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/retry", retryRequest);
 
         // Report second exception
-        var response = await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        var response = await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -208,7 +208,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/retry",
+            $"/api/v1/parcels/{parcelId}/retry",
             retryRequest);
 
         // Assert
@@ -231,7 +231,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{nonExistentId}/retry",
+            $"/api/v1/parcels/{nonExistentId}/retry",
             retryRequest);
 
         // Assert
@@ -251,7 +251,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/retry",
+            $"/api/v1/parcels/{parcelId}/retry",
             retryRequest);
 
         // Assert
@@ -276,7 +276,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
         // Act
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/retry",
+            $"/api/v1/parcels/{parcelId}/retry",
             retryRequest);
 
         // Assert
@@ -298,29 +298,29 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         };
 
         // First exception
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
         
         // First retry
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/retry", new RetryDeliveryRequest
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/retry", new RetryDeliveryRequest
         {
             NewEstimatedDeliveryDate = DateTimeOffset.UtcNow.AddDays(1)
         });
 
         // Second exception
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
         
         // Second retry
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/retry", new RetryDeliveryRequest
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/retry", new RetryDeliveryRequest
         {
             NewEstimatedDeliveryDate = DateTimeOffset.UtcNow.AddDays(2)
         });
 
         // Third exception
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
 
         // Act: Try to retry after 3 attempts
         var response = await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/retry",
+            $"/api/v1/parcels/{parcelId}/retry",
             new RetryDeliveryRequest
             {
                 NewEstimatedDeliveryDate = DateTimeOffset.UtcNow.AddDays(3)
@@ -356,10 +356,10 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         };
 
         // Act & Assert: First exception → retry cycle
-        var exception1Response = await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/exception", exceptionRequest);
+        var exception1Response = await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/exception", exceptionRequest);
         Assert.Equal(HttpStatusCode.OK, exception1Response.StatusCode);
 
-        var retry1Response = await _client.PostAsJsonAsync($"/api/parcels/{parcelId}/retry", retryRequest);
+        var retry1Response = await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId}/retry", retryRequest);
         Assert.Equal(HttpStatusCode.OK, retry1Response.StatusCode);
         
         var parcel = await retry1Response.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
@@ -378,11 +378,11 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         var deliveredId = await CreateParcelInStatusAsync(ParcelStatus.Delivered);
 
         var exceptionParcelId = await CreateParcelInStatusAsync(ParcelStatus.InTransit);
-        await _client.PostAsJsonAsync($"/api/parcels/{exceptionParcelId}/exception", 
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{exceptionParcelId}/exception", 
             new ReportExceptionRequest { Reason = ExceptionReason.WeatherDelay });
 
         // Act
-        var response = await _client.GetAsync("/api/parcels/exceptions");
+        var response = await _client.GetAsync("/api/v1/parcels/exceptions");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -406,18 +406,18 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
     {
         // Arrange: Create two exception parcels with different timestamps
         var parcelId1 = await CreateParcelInStatusAsync(ParcelStatus.InTransit);
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId1}/exception", 
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId1}/exception", 
             new ReportExceptionRequest { Reason = ExceptionReason.RecipientUnavailable });
 
         // Wait to ensure different timestamps
         await Task.Delay(100);
 
         var parcelId2 = await CreateParcelInStatusAsync(ParcelStatus.OutForDelivery);
-        await _client.PostAsJsonAsync($"/api/parcels/{parcelId2}/exception", 
+        await _client.PostAsJsonAsync($"/api/v1/parcels/{parcelId2}/exception", 
             new ReportExceptionRequest { Reason = ExceptionReason.AddressNotFound });
 
         // Act
-        var response = await _client.GetAsync("/api/parcels/exceptions");
+        var response = await _client.GetAsync("/api/v1/parcels/exceptions");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -466,8 +466,8 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
             Phone = "555-5678"
         };
 
-        var shipperResponse = await _client.PostAsJsonAsync("/api/addresses", shipperRequest);
-        var recipientResponse = await _client.PostAsJsonAsync("/api/addresses", recipientRequest);
+        var shipperResponse = await _client.PostAsJsonAsync("/api/v1/addresses", shipperRequest);
+        var recipientResponse = await _client.PostAsJsonAsync("/api/v1/addresses", recipientRequest);
 
         var shipper = await shipperResponse.Content.ReadFromJsonAsync<AddressDto>(JsonOptions);
         var recipient = await recipientResponse.Content.ReadFromJsonAsync<AddressDto>(JsonOptions);
@@ -498,7 +498,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
             }
         };
 
-        var parcelResponse = await _client.PostAsJsonAsync("/api/parcels", parcelRequest);
+        var parcelResponse = await _client.PostAsJsonAsync("/api/v1/parcels", parcelRequest);
         var parcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
 
         // Transition to target status if needed
@@ -519,7 +519,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         var parcelId = await CreateParcelInStatusAsync(ParcelStatus.InTransit);
         
         await _client.PostAsJsonAsync(
-            $"/api/parcels/{parcelId}/exception",
+            $"/api/v1/parcels/{parcelId}/exception",
             new ReportExceptionRequest { Reason = ExceptionReason.RecipientUnavailable });
 
         return parcelId;
@@ -532,7 +532,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
         var content = new StringContent(json, Encoding.UTF8, "application/json-patch+json");
 
         return await _client.SendAsync(
-            new HttpRequestMessage(HttpMethod.Patch, $"/api/parcels/{parcelId}")
+            new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/parcels/{parcelId}")
             {
                 Content = content
             });
