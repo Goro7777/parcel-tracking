@@ -14,8 +14,12 @@ using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
 
+/// <summary>
+/// Manages parcel registration, tracking, and lifecycle operations.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Tags("Parcels")]
 public class ParcelsController : ControllerBase
 {
     private readonly IParcelService _parcelService;
@@ -35,6 +39,11 @@ public class ParcelsController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Retrieves all parcels currently in exception status.
+    /// </summary>
+    /// <returns>List of parcels in exception status, ordered by oldest first.</returns>
+    /// <response code="200">Returns the list of exception parcels.</response>
     [HttpGet("exceptions")]
     [ProducesResponseType(typeof(List<ParcelDetailResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ParcelDetailResponse>>> GetExceptionParcels()
@@ -44,6 +53,13 @@ public class ParcelsController : ControllerBase
         return Ok(response);
     }
 
+    /// <summary>
+    /// Retrieves a parcel by its numeric ID.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <returns>The parcel details including addresses and content items.</returns>
+    /// <response code="200">Returns the parcel details.</response>
+    /// <response code="404">Parcel not found.</response>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -64,6 +80,13 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Searches for parcels based on filter criteria with cursor-based pagination.
+    /// </summary>
+    /// <param name="searchParams">Search filters including status, service type, date range, and sorting options.</param>
+    /// <returns>Paginated list of parcels matching the search criteria.</returns>
+    /// <response code="200">Returns the search results.</response>
+    /// <response code="400">Invalid search parameters.</response>
     [HttpGet]
     [ResponseCache(Duration = 30, VaryByQueryKeys = ["*"])]
     [ProducesResponseType(typeof(PagedResult<ParcelDetailResponse>), StatusCodes.Status200OK)]
@@ -95,6 +118,14 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Registers a new parcel in the tracking system.
+    /// </summary>
+    /// <param name="request">The parcel registration details including addresses, weight, dimensions, and content items.</param>
+    /// <returns>The newly created parcel with its assigned tracking number.</returns>
+    /// <response code="201">Parcel registered successfully.</response>
+    /// <response code="400">Validation failed (invalid content items, HS codes, or weights).</response>
+    /// <response code="404">One or both addresses not found.</response>
     [HttpPost]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -124,6 +155,19 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Partially updates a parcel using JSON Patch operations.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <param name="patchDoc">JSON Patch document with operations (replace, add, remove).</param>
+    /// <returns>The updated parcel.</returns>
+    /// <response code="200">Parcel updated successfully.</response>
+    /// <response code="404">Parcel not found.</response>
+    /// <response code="422">Invalid status transition or parcel in terminal state.</response>
+    /// <remarks>
+    /// Supports updating Status, Description, and ServiceType fields.
+    /// Status transitions must follow the parcel lifecycle rules.
+    /// </remarks>
     [HttpPatch("{id:int}")]
     [Consumes("application/json-patch+json")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
@@ -148,6 +192,15 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Reports a delivery exception for a parcel.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <param name="request">The exception reason (e.g., RecipientUnavailable, AddressNotFound).</param>
+    /// <returns>The updated parcel with incremented delivery attempt count.</returns>
+    /// <response code="200">Exception reported successfully.</response>
+    /// <response code="400">Parcel not eligible for exception (invalid status).</response>
+    /// <response code="404">Parcel not found.</response>
     [HttpPost("{id:int}/exception")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -178,6 +231,18 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Retries delivery for a parcel in exception status.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <param name="request">The new estimated delivery date for the retry attempt.</param>
+    /// <returns>The updated parcel transitioned back to InTransit.</returns>
+    /// <response code="200">Retry scheduled successfully.</response>
+    /// <response code="400">Max delivery attempts reached (parcel returned to sender) or invalid request.</response>
+    /// <response code="404">Parcel not found.</response>
+    /// <remarks>
+    /// After 3 failed delivery attempts, the parcel is automatically returned to sender.
+    /// </remarks>
     [HttpPost("{id:int}/retry")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -226,6 +291,16 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Creates a delivery confirmation for a delivered parcel.
+    /// </summary>
+    /// <param name="trackingNumber">The parcel's tracking number.</param>
+    /// <param name="request">Delivery confirmation details including recipient name and signature.</param>
+    /// <returns>The created delivery confirmation.</returns>
+    /// <response code="201">Delivery confirmation created successfully.</response>
+    /// <response code="400">Invalid request (future date, invalid signature, or parcel not delivered).</response>
+    /// <response code="404">Parcel not found.</response>
+    /// <response code="409">Delivery confirmation already exists.</response>
     [HttpPost("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -283,6 +358,13 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Retrieves the delivery confirmation for a delivered parcel.
+    /// </summary>
+    /// <param name="trackingNumber">The parcel's tracking number.</param>
+    /// <returns>The delivery confirmation details.</returns>
+    /// <response code="200">Returns the delivery confirmation.</response>
+    /// <response code="404">Parcel or confirmation not found.</response>
     [HttpGet("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -312,6 +394,13 @@ public class ParcelsController : ControllerBase
         return Ok(confirmation);
     }
 
+    /// <summary>
+    /// Calculates the estimated delivery window for a parcel.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <returns>Estimated delivery date range with confidence level.</returns>
+    /// <response code="200">Returns the delivery estimate.</response>
+    /// <response code="404">Parcel not found.</response>
     [HttpGet("{id:int}/delivery-estimate")]
     [ProducesResponseType(typeof(EstimatedDeliveryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -331,6 +420,17 @@ public class ParcelsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Recalculates the estimated delivery window based on current parcel progress.
+    /// </summary>
+    /// <param name="id">The parcel ID.</param>
+    /// <returns>Updated delivery estimate and persists to database.</returns>
+    /// <response code="200">Returns the recalculated delivery estimate.</response>
+    /// <response code="404">Parcel not found.</response>
+    /// <remarks>
+    /// Uses the latest tracking event timestamp to calculate remaining transit time.
+    /// Updates the parcel's EstimatedDeliveryDate field in the database.
+    /// </remarks>
     [HttpPut("{id:int}/delivery-estimate/recalculate")]
     [ProducesResponseType(typeof(EstimatedDeliveryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

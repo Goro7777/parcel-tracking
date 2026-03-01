@@ -57,7 +57,12 @@ builder.Services.AddOpenApi(options =>
         {
             Title = "Parcel Tracking API",
             Version = "v1",
-            Description = "A carrier-style parcel tracking REST API"
+            Description = "A production-grade REST API for parcel registration, tracking, and delivery management.",
+            Contact = new OpenApiContact
+            {
+                Name = "API Support",
+                Email = "support@parceltracking.example.com"
+            }
         };
     });
 

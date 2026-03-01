@@ -5,8 +5,12 @@ using ParcelTracking.Api.Responses.Addresses;
 
 namespace ParcelTracking.Api.Controllers;
 
+/// <summary>
+/// Manages address entities for shipper and recipient information.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Tags("Addresses")]
 public class AddressesController : ControllerBase
 {
     private readonly IAddressService _addressService;
@@ -20,7 +24,15 @@ public class AddressesController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Retrieves a paginated list of all addresses.
+    /// </summary>
+    /// <param name="page">The page number (1-based).</param>
+    /// <param name="pageSize">Number of addresses per page (max 50).</param>
+    /// <returns>A paginated list of addresses.</returns>
+    /// <response code="200">Returns the list of addresses.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(PagedResult<AddressResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<AddressResponse>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
@@ -38,7 +50,16 @@ public class AddressesController : ControllerBase
         return Ok(response);
     }
 
+    /// <summary>
+    /// Retrieves a specific address by its ID.
+    /// </summary>
+    /// <param name="id">The address ID.</param>
+    /// <returns>The address details.</returns>
+    /// <response code="200">Returns the address.</response>
+    /// <response code="404">Address not found.</response>
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AddressResponse>> GetById(int id)
     {
         var address = await _addressService.GetByIdAsync(id);
@@ -49,7 +70,16 @@ public class AddressesController : ControllerBase
         return Ok(MapToAddressResponse(address));
     }
 
+    /// <summary>
+    /// Creates a new address.
+    /// </summary>
+    /// <param name="request">The address creation details.</param>
+    /// <returns>The newly created address.</returns>
+    /// <response code="201">Address created successfully.</response>
+    /// <response code="400">Invalid request data.</response>
     [HttpPost]
+    [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AddressResponse>> Create(CreateAddressRequest request)
     {
         var address = await _addressService.CreateAsync(request);
@@ -57,7 +87,19 @@ public class AddressesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = address.Id }, MapToAddressResponse(address));
     }
 
+    /// <summary>
+    /// Updates an existing address.
+    /// </summary>
+    /// <param name="id">The address ID.</param>
+    /// <param name="request">The updated address details.</param>
+    /// <returns>The updated address.</returns>
+    /// <response code="200">Address updated successfully.</response>
+    /// <response code="404">Address not found.</response>
+    /// <response code="400">Invalid request data.</response>
     [HttpPut("{id}")]
+    [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AddressResponse>> Update(int id, UpdateAddressRequest request)
     {
         var address = await _addressService.UpdateAsync(id, request);
@@ -68,7 +110,18 @@ public class AddressesController : ControllerBase
         return Ok(MapToAddressResponse(address));
     }
 
+    /// <summary>
+    /// Deletes an address.
+    /// </summary>
+    /// <param name="id">The address ID.</param>
+    /// <returns>No content on success.</returns>
+    /// <response code="204">Address deleted successfully.</response>
+    /// <response code="404">Address not found.</response>
+    /// <response code="409">Address cannot be deleted (in use by parcels).</response>
     [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
         try

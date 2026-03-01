@@ -4,8 +4,12 @@ using ParcelTracking.Application.Services;
 
 namespace ParcelTracking.Api.Controllers;
 
+/// <summary>
+/// Provides analytics and operational insights for parcel tracking.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Tags("Analytics")]
 public class AnalyticsController : ControllerBase
 {
     private readonly IAnalyticsService _analytics;
@@ -15,6 +19,11 @@ public class AnalyticsController : ControllerBase
         _analytics = analytics;
     }
 
+    /// <summary>
+    /// Returns the current count of parcels in each status.
+    /// </summary>
+    /// <returns>List of status counts for pipeline monitoring.</returns>
+    /// <response code="200">Returns the parcel counts grouped by status.</response>
     [HttpGet("parcel-count-by-status")]
     [ResponseCache(CacheProfileName = "RealTime")]
     [ProducesResponseType(typeof(List<ParcelCountByStatusDto>), StatusCodes.Status200OK)]
@@ -24,6 +33,14 @@ public class AnalyticsController : ControllerBase
         return Ok(counts);
     }
 
+    /// <summary>
+    /// Returns delivery performance statistics for a given date range.
+    /// </summary>
+    /// <param name="from">Start date (defaults to 30 days ago).</param>
+    /// <param name="to">End date (defaults to now).</param>
+    /// <returns>Aggregated delivery metrics including on-time percentage and average delivery time.</returns>
+    /// <response code="200">Returns delivery performance statistics.</response>
+    /// <response code="400">Invalid date range (from date after to date).</response>
     [HttpGet("delivery-performance")]
     [ResponseCache(CacheProfileName = "Analytics", VaryByQueryKeys = new[] { "from", "to" })]
     [ProducesResponseType(typeof(DeliveryPerformanceDto), StatusCodes.Status200OK)]
