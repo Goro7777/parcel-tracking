@@ -228,6 +228,8 @@ public partial class ParcelService : IParcelService
 
     public async Task<PagedResult<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams)
     {
+        searchParams.PageSize = Math.Clamp(searchParams.PageSize, 1, 100);
+
         ValidateSearchParams(searchParams);
 
         var query = _db.Parcels
@@ -702,7 +704,6 @@ public partial class ParcelService : IParcelService
 
     private static void ValidateSearchParams(ParcelSearchParams searchParams)
     {
-        // Validate date range
         if (searchParams.CreatedFrom.HasValue &&
             searchParams.CreatedTo.HasValue &&
             searchParams.CreatedFrom > searchParams.CreatedTo)
@@ -711,9 +712,6 @@ public partial class ParcelService : IParcelService
                 "CreatedFrom must be before CreatedTo",
                 nameof(searchParams));
         }
-
-        // Clamp page size
-        searchParams.PageSize = Math.Clamp(searchParams.PageSize, 1, 100);
     }
 
     private static ParcelDto MapToParcelDto(Parcel parcel)
