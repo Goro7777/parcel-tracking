@@ -1,10 +1,12 @@
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Application.Validation;
 
 namespace ParcelTracking.Application.DTOs.Parcels;
 
 /// <summary>
 /// Search and filter parameters for parcel queries with cursor-based pagination.
 /// </summary>
+[DateRangeValid]
 public class ParcelSearchParams
 {
     /// <summary>

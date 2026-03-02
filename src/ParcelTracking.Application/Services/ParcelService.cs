@@ -230,8 +230,6 @@ public partial class ParcelService : IParcelService
     {
         searchParams.PageSize = Math.Clamp(searchParams.PageSize, 1, 100);
 
-        ValidateSearchParams(searchParams);
-
         var query = _db.Parcels
             .Include(p => p.ShipperAddress)
             .Include(p => p.RecipientAddress)
@@ -699,18 +697,6 @@ public partial class ParcelService : IParcelService
                 throw new ArgumentException(
                     $"Country of origin '{item.CountryOfOrigin}' must be a 2-letter ISO 3166-1 alpha-2 code.",
                     nameof(request.ContentItems));
-        }
-    }
-
-    private static void ValidateSearchParams(ParcelSearchParams searchParams)
-    {
-        if (searchParams.CreatedFrom.HasValue &&
-            searchParams.CreatedTo.HasValue &&
-            searchParams.CreatedFrom > searchParams.CreatedTo)
-        {
-            throw new ArgumentException(
-                "CreatedFrom must be before CreatedTo",
-                nameof(searchParams));
         }
     }
 
