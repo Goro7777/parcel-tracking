@@ -42,8 +42,6 @@ public partial class ParcelService : IParcelService
         ValidateContentItems(request);
 
         var now = DateTimeOffset.UtcNow;
-        var estimatedDelivery = DeliveryEstimator
-            .EstimateDeliveryDate(request.ServiceType, now);
 
         var parcel = new Parcel
         {
@@ -60,7 +58,7 @@ public partial class ParcelService : IParcelService
             DimensionUnit = request.Dimensions.Unit,
             DeclaredValue = request.DeclaredValue.Amount,
             Currency = request.DeclaredValue.Currency,
-            EstimatedDeliveryDate = estimatedDelivery,
+            EstimatedDeliveryDate = null,
             CreatedAt = now,
             UpdatedAt = now,
             ContentItems = request.ContentItems.Select(ci => new ParcelContentItem
@@ -118,7 +116,16 @@ public partial class ParcelService : IParcelService
             .Include(p => p.RecipientAddress)
             .FirstOrDefaultAsync(p => p.Id == parcel.Id);
 
-        return MapToParcelDto(savedParcel!);
+        // Calculate estimated delivery
+        var estimate = _estimationService.Calculate(savedParcel!);
+        savedParcel!.EstimatedDeliveryDate = new DateTimeOffset(
+            estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue),
+            TimeSpan.Zero);
+        savedParcel.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return MapToParcelDto(savedParcel);
     }
 
     public async Task<ParcelDto> GetByIdAsync(int id)
