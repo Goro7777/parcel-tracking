@@ -3,6 +3,7 @@ using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.DeliveryConfirmations;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Application.Services;
 
@@ -24,7 +25,7 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
             .FirstOrDefaultAsync(p => p.Id == parcelId);
 
         if (parcel is null)
-            throw new InvalidOperationException($"Parcel with ID '{parcelId}' not found.");
+            throw new ParcelNotFoundException(parcelId);
 
         var existingConfirmation = await _db.DeliveryConfirmations
             .AnyAsync(dc => dc.ParcelId == parcel.Id);
@@ -86,16 +87,30 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
         };
     }
 
-    public async Task<DeliveryConfirmationDetailDto?> GetDetailByParcelIdAsync(int parcelId)
+    public async Task<DeliveryConfirmationDto> CreateByTrackingNumberAsync(
+        string trackingNumber,
+        CreateDeliveryConfirmationRequest request)
+    {
+        var parcel = await _db.Parcels
+            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
+
+        if (parcel is null)
+            throw new ParcelNotFoundException(trackingNumber);
+
+        return await CreateAsync(parcel.Id, request);
+    }
+
+    public async Task<DeliveryConfirmationDetailDto> GetDetailByParcelIdAsync(int parcelId)
     {
         var parcel = await _db.Parcels
             .Include(p => p.DeliveryConfirmation)
             .FirstOrDefaultAsync(p => p.Id == parcelId);
 
-        if (parcel is null || parcel.DeliveryConfirmation is null)
-        {
-            return null;
-        }
+        if (parcel is null)
+            throw new ParcelNotFoundException(parcelId);
+
+        if (parcel.DeliveryConfirmation is null)
+            throw new DeliveryConfirmationNotFoundException(parcel.TrackingNumber);
 
         var confirmation = parcel.DeliveryConfirmation;
 
@@ -114,5 +129,16 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
             IsOnTime = isOnTime,
             CreatedAt = confirmation.CreatedAt
         };
+    }
+
+    public async Task<DeliveryConfirmationDetailDto> GetDetailByTrackingNumberAsync(string trackingNumber)
+    {
+        var parcel = await _db.Parcels
+            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
+
+        if (parcel is null)
+            throw new ParcelNotFoundException(trackingNumber);
+
+        return await GetDetailByParcelIdAsync(parcel.Id);
     }
 }

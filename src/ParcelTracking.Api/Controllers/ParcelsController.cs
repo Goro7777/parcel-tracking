@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Asp.Versioning;
 using ParcelTracking.Application.DTOs.DeliveryConfirmations;
 using ParcelTracking.Application.DTOs.DeliveryEstimation;
@@ -10,7 +9,6 @@ using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
-using ParcelTracking.Application.Data;
 using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
@@ -26,18 +24,15 @@ public class ParcelsController : ControllerBase
 {
     private readonly IParcelService _parcelService;
     private readonly IDeliveryConfirmationService _deliveryConfirmationService;
-    private readonly IParcelTrackingDbContext _db;
     private readonly ILogger<ParcelsController> _logger;
 
     public ParcelsController(
         IParcelService parcelService,
         IDeliveryConfirmationService deliveryConfirmationService,
-        IParcelTrackingDbContext db,
         ILogger<ParcelsController> logger)
     {
         _parcelService = parcelService;
         _deliveryConfirmationService = deliveryConfirmationService;
-        _db = db;
         _logger = logger;
     }
 
@@ -335,51 +330,36 @@ public class ParcelsController : ControllerBase
         string trackingNumber,
         [FromBody] CreateDeliveryConfirmationRequest request)
     {
-        // Input validation
-        if (string.IsNullOrWhiteSpace(request.ReceivedBy))
-            return BadRequest(new { message = "'ReceivedBy' is required." });
-
-        if (string.IsNullOrWhiteSpace(request.DeliveryLocation))
-            return BadRequest(new { message = "'DeliveryLocation' is required." });
-
-        if (request.DeliveredAt > DateTimeOffset.UtcNow)
-            return BadRequest(new { message = "'DeliveredAt' cannot be in the future." });
-
-        if (request.SignatureImage is not null)
-        {
-            try
-            {
-                Convert.FromBase64String(request.SignatureImage);
-            }
-            catch (FormatException)
-            {
-                return BadRequest(new { message = "'SignatureImage' is not valid base64." });
-            }
-        }
-
-        // Lookup parcel by tracking number
-        var parcel = await _db.Parcels
-            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
-
-        if (parcel is null)
-            return NotFound(new { message = $"Parcel '{trackingNumber}' not found." });
-
-        // Call service to handle business logic
         try
         {
-            var result = await _deliveryConfirmationService.CreateAsync(parcel.Id, request);
+            var result = await _deliveryConfirmationService
+                .CreateByTrackingNumberAsync(trackingNumber, request);
+
             return CreatedAtAction(
-                nameof(GetById),
-                new { id = parcel.Id },
+                nameof(GetDeliveryConfirmation),
+                new { trackingNumber },
                 result);
+        }
+        catch (ParcelNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already exists"))
         {
-            return Conflict(new { message = ex.Message, trackingNumber });
+            return Problem(
+                detail: ex.Message,
+                title: "Delivery Confirmation Already Exists",
+                statusCode: StatusCodes.Status409Conflict);
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Operation",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -395,28 +375,27 @@ public class ParcelsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetDeliveryConfirmation(string trackingNumber)
     {
-        var parcel = await _db.Parcels
-            .FirstOrDefaultAsync(p => p.TrackingNumber == trackingNumber);
-
-        if (parcel is null)
+        try
         {
-            return NotFound(new
-            {
-                message = $"Parcel '{trackingNumber}' not found."
-            });
+            var confirmation = await _deliveryConfirmationService
+                .GetDetailByTrackingNumberAsync(trackingNumber);
+
+            return Ok(confirmation);
         }
-
-        var confirmation = await _deliveryConfirmationService.GetDetailByParcelIdAsync(parcel.Id);
-
-        if (confirmation is null)
+        catch (ParcelNotFoundException ex)
         {
-            return NotFound(new
-            {
-                message = $"No delivery confirmation exists for parcel '{trackingNumber}'."
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
         }
-
-        return Ok(confirmation);
+        catch (DeliveryConfirmationNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Delivery Confirmation Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
     }
 
     /// <summary>
