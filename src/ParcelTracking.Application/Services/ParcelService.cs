@@ -6,7 +6,6 @@ using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Helpers;
-using ParcelTracking.Application.Results;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
