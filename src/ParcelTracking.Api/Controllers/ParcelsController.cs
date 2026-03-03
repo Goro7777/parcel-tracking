@@ -199,6 +199,20 @@ public class ParcelsController : ControllerBase
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
         }
+        catch (ParcelInTerminalStateException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel In Terminal State",
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+        catch (InvalidStatusTransitionException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Status Transition",
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
     }
 
     /// <summary>

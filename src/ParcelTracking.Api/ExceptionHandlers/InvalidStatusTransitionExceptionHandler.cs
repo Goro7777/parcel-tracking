@@ -1,3 +1,11 @@
+// NOTE: This file is kept for demonstration purposes only.
+// Global exception handlers are useful for framework-level or frequently-thrown exceptions.
+// However, for domain-specific exceptions with limited scope, explicit try-catch blocks
+// in controllers provide better transparency and consistency with the rest of the codebase.
+//
+// This handler is no longer registered in Program.cs. See ParcelsController.Patch() for
+// the explicit exception handling implementation.
+
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using ParcelTracking.Domain.Exceptions;

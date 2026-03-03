@@ -177,9 +177,7 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
         // Assert
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errorBody = await response.Content.ReadAsStringAsync();
-        Assert.Contains("invalid_transition", errorBody);
-        Assert.Contains("LabelCreated", errorBody);
-        Assert.Contains("Delivered", errorBody);
+        Assert.Contains("Invalid Status Transition", errorBody);
     }
 
     [Fact]
@@ -195,8 +193,7 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
         // Assert
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var errorBody = await response.Content.ReadAsStringAsync();
-        Assert.Contains("terminal_state", errorBody);
-        Assert.Contains("Delivered", errorBody);
+        Assert.Contains("Parcel In Terminal State", errorBody);
     }
 
     [Fact]

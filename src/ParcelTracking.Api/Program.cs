@@ -42,9 +42,11 @@ builder.Services.AddResponseCaching();
 // Problem Details (RFC 7807)
 builder.Services.AddProblemDetails();
 
-// Exception Handlers
-builder.Services.AddExceptionHandler<InvalidStatusTransitionExceptionHandler>();
-builder.Services.AddExceptionHandler<TerminalStateExceptionHandler>();
+// Global Exception Handlers (commented out - kept for demonstration purposes)
+// These are replaced with explicit try-catch blocks in controllers for better consistency.
+// See InvalidStatusTransitionExceptionHandler.cs and TerminalStateExceptionHandler.cs for details.
+// builder.Services.AddExceptionHandler<InvalidStatusTransitionExceptionHandler>();
+// builder.Services.AddExceptionHandler<TerminalStateExceptionHandler>();
 
 // Health Checks
 builder.Services.AddHealthChecks()
