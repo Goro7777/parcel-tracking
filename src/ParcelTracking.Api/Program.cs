@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
@@ -177,16 +178,16 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddControllers(options =>
 {
     // Cache profiles for response caching
-    options.CacheProfiles.Add("RealTime", new Microsoft.AspNetCore.Mvc.CacheProfile
+    options.CacheProfiles.Add("RealTime", new CacheProfile
     {
         Duration = 60,  // 1 minute
-        Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.Any
+        Location = ResponseCacheLocation.Any
     });
 
-    options.CacheProfiles.Add("Analytics", new Microsoft.AspNetCore.Mvc.CacheProfile
+    options.CacheProfiles.Add("Analytics", new CacheProfile
     {
         Duration = 300,  // 5 minutes
-        Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.Any
+        Location = ResponseCacheLocation.Any
     });
 })
     .AddJsonOptions(options =>

@@ -40,8 +40,10 @@ public class TrackingController : ControllerBase
     /// Returns the current status, recipient location (city/state only for privacy), weight, ship date,
     /// delivery date (if delivered), days in transit, and delivery status. Use this for public tracking
     /// pages where customers can check their parcel status using only the tracking number.
+    /// Response is cached for 60 seconds to reduce database load for frequently-checked tracking numbers.
     /// </remarks>
     [HttpGet("{trackingNumber}")]
+    [ResponseCache(CacheProfileName = "RealTime")]
     [ProducesResponseType(typeof(TrackingResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TrackingResponse>> GetByTrackingNumber(string trackingNumber)
