@@ -87,7 +87,7 @@ public class TrackingEventService : ITrackingEventService
             .AnyAsync(p => p.Id == parcelId);
 
         if (!parcelExists)
-            throw new KeyNotFoundException($"Parcel with ID {parcelId} not found.");
+            throw new ParcelNotFoundException(parcelId);
 
         if (from.HasValue && to.HasValue && from.Value > to.Value)
             throw new ArgumentException("The 'from' date cannot be later than the 'to' date.");
