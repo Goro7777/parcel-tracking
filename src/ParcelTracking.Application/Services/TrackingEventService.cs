@@ -3,6 +3,7 @@ using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Application.Services;
 
@@ -21,7 +22,7 @@ public class TrackingEventService : ITrackingEventService
             .FirstOrDefaultAsync(p => p.Id == parcelId);
 
         if (parcel is null)
-            throw new KeyNotFoundException($"Parcel with ID {parcelId} not found.");
+            throw new ParcelNotFoundException(parcelId);
 
         var latestEvent = await _context.TrackingEvents
             .Where(e => e.ParcelId == parcelId)

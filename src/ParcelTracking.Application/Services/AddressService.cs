@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Domain.Entities;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Application.Services;
 
@@ -39,10 +40,14 @@ public class AddressService : IAddressService
         };
     }
 
-    public async Task<AddressDto?> GetByIdAsync(int id)
+    public async Task<AddressDto> GetByIdAsync(int id)
     {
         var address = await _db.Addresses.FindAsync(id);
-        return address == null ? null : MapToDto(address);
+
+        if (address is null)
+            throw new AddressNotFoundException(id);
+
+        return MapToDto(address);
     }
 
     public async Task<AddressDto> CreateAsync(CreateAddressRequest request)
@@ -72,11 +77,12 @@ public class AddressService : IAddressService
         return MapToDto(address);
     }
 
-    public async Task<AddressDto?> UpdateAsync(int id, UpdateAddressRequest request)
+    public async Task<AddressDto> UpdateAsync(int id, UpdateAddressRequest request)
     {
         var address = await _db.Addresses.FindAsync(id);
-        if (address == null)
-            return null;
+
+        if (address is null)
+            throw new AddressNotFoundException(id);
 
         address.Street1 = request.Street1;
         address.Street2 = request.Street2;
@@ -97,11 +103,12 @@ public class AddressService : IAddressService
         return MapToDto(address);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
         var address = await _db.Addresses.FindAsync(id);
-        if (address == null)
-            return false;
+
+        if (address is null)
+            throw new AddressNotFoundException(id);
 
         // Check referential integrity
         var parcelCount = await _db.Parcels
@@ -117,8 +124,6 @@ public class AddressService : IAddressService
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Deleted address {AddressId}", id);
-
-        return true;
     }
 
     private static AddressDto MapToDto(Address address) => new()

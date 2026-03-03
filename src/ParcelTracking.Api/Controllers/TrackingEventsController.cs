@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Asp.Versioning;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Services;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -50,23 +50,19 @@ public class TrackingEventsController : ControllerBase
             var result = await _trackingEventService.CreateAsync(parcelId, request);
             return CreatedAtAction(nameof(GetEventHistory), new { parcelId }, result);
         }
-        catch (KeyNotFoundException ex)
+        catch (ParcelNotFoundException ex)
         {
-            return NotFound(new ProblemDetails
-            {
-                Title = "Parcel not found",
-                Detail = ex.Message,
-                Status = 404
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid event timestamp",
-                Detail = ex.Message,
-                Status = 400
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Event Timestamp",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 
@@ -100,23 +96,19 @@ public class TrackingEventsController : ControllerBase
             var events = await _trackingEventService.GetByParcelIdAsync(parcelId, from, to);
             return Ok(events);
         }
-        catch (KeyNotFoundException ex)
+        catch (ParcelNotFoundException ex)
         {
-            return NotFound(new ProblemDetails
-            {
-                Title = "Parcel not found",
-                Detail = ex.Message,
-                Status = 404
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Parcel Not Found",
+                statusCode: StatusCodes.Status404NotFound);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid date range",
-                Detail = ex.Message,
-                Status = 400
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Date Range",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 }

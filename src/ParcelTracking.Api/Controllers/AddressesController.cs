@@ -3,6 +3,7 @@ using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Addresses;
+using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Api.Controllers;
 
@@ -64,12 +65,18 @@ public class AddressesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AddressResponse>> GetById(int id)
     {
-        var address = await _addressService.GetByIdAsync(id);
-
-        if (address is null)
-            return NotFound();
-
-        return Ok(MapToAddressResponse(address));
+        try
+        {
+            var address = await _addressService.GetByIdAsync(id);
+            return Ok(MapToAddressResponse(address));
+        }
+        catch (AddressNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Address Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
     }
 
     /// <summary>
@@ -104,12 +111,18 @@ public class AddressesController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AddressResponse>> Update(int id, UpdateAddressRequest request)
     {
-        var address = await _addressService.UpdateAsync(id, request);
-
-        if (address is null)
-            return NotFound();
-
-        return Ok(MapToAddressResponse(address));
+        try
+        {
+            var address = await _addressService.UpdateAsync(id, request);
+            return Ok(MapToAddressResponse(address));
+        }
+        catch (AddressNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Address Not Found",
+                statusCode: StatusCodes.Status404NotFound);
+        }
     }
 
     /// <summary>
@@ -133,21 +146,22 @@ public class AddressesController : ControllerBase
     {
         try
         {
-            var deleted = await _addressService.DeleteAsync(id);
-
-            if (!deleted)
-                return NotFound();
-
+            await _addressService.DeleteAsync(id);
             return NoContent();
+        }
+        catch (AddressNotFoundException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Address Not Found",
+                statusCode: StatusCodes.Status404NotFound);
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new ProblemDetails
-            {
-                Status = 409,
-                Title = "Conflict",
-                Detail = ex.Message
-            });
+            return Problem(
+                detail: ex.Message,
+                title: "Conflict",
+                statusCode: StatusCodes.Status409Conflict);
         }
     }
 

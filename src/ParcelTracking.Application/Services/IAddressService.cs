@@ -5,8 +5,9 @@ namespace ParcelTracking.Application.Services;
 public interface IAddressService
 {
     Task<PagedResult<AddressDto>> GetAllAsync(int page = 1, int pageSize = 50);
-    Task<AddressDto?> GetByIdAsync(int id);
+    Task<AddressDto> GetByIdAsync(int id);
     Task<AddressDto> CreateAsync(CreateAddressRequest request);
-    Task<AddressDto?> UpdateAsync(int id, UpdateAddressRequest request);
-    Task<bool> DeleteAsync(int id);
+    Task<AddressDto> UpdateAsync(int id, UpdateAddressRequest request);
+    Task DeleteAsync(int id);
 }
+
