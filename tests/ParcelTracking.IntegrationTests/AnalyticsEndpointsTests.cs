@@ -201,6 +201,119 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
         Assert.Equal(1, performance2.TotalParcels);
     }
 
+    [Fact]
+    public async Task GetExceptionReasons_ReturnsAggregatedReasons()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/v1/analytics/exception-reasons");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var reasons = await response.Content.ReadFromJsonAsync<List<ExceptionReasonDto>>(JsonOptions);
+        Assert.NotNull(reasons);
+
+        // Each reason should have valid data
+        foreach (var reason in reasons)
+        {
+            Assert.NotEmpty(reason.Reason);
+            Assert.True(reason.Count > 0);
+            Assert.True(reason.Percentage > 0 && reason.Percentage <= 100);
+        }
+
+        // All percentages should sum to approximately 100
+        if (reasons.Count > 0)
+        {
+            var totalPercentage = reasons.Sum(r => r.Percentage);
+            Assert.InRange(totalPercentage, 99.0, 101.0); // Allow small rounding variance
+        }
+    }
+
+    [Fact]
+    public async Task GetExceptionReasons_WithInvalidDateRange_Returns400()
+    {
+        // Arrange - from is after to
+        var from = DateTimeOffset.UtcNow;
+        var to = DateTimeOffset.UtcNow.AddDays(-7);
+
+        // Act
+        var fromParam = HttpUtility.UrlEncode(from.ToString("o"));
+        var toParam = HttpUtility.UrlEncode(to.ToString("o"));
+        var response = await _client.GetAsync(
+            $"/api/v1/analytics/exception-reasons?from={fromParam}&to={toParam}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("'from' date cannot be after 'to' date", content);
+    }
+
+    [Fact]
+    public async Task GetExceptionReasons_SetsCacheControlHeader()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/v1/analytics/exception-reasons");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.Public);
+        Assert.Equal(300, response.Headers.CacheControl?.MaxAge?.TotalSeconds);
+    }
+
+    [Fact]
+    public async Task GetServiceBreakdown_ReturnsServiceStatistics()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/v1/analytics/service-breakdown");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var breakdown = await response.Content.ReadFromJsonAsync<List<ServiceBreakdownDto>>(JsonOptions);
+        Assert.NotNull(breakdown);
+
+        // Each service type should have valid data
+        foreach (var service in breakdown)
+        {
+            Assert.NotEmpty(service.ServiceType);
+            Assert.True(service.Count > 0);
+            Assert.True(service.AverageDeliveryTimeHours >= 0);
+        }
+    }
+
+    [Fact]
+    public async Task GetServiceBreakdown_WithInvalidDateRange_Returns400()
+    {
+        // Arrange - from is after to
+        var from = DateTimeOffset.UtcNow;
+        var to = DateTimeOffset.UtcNow.AddDays(-7);
+
+        // Act
+        var fromParam = HttpUtility.UrlEncode(from.ToString("o"));
+        var toParam = HttpUtility.UrlEncode(to.ToString("o"));
+        var response = await _client.GetAsync(
+            $"/api/v1/analytics/service-breakdown?from={fromParam}&to={toParam}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("'from' date cannot be after 'to' date", content);
+    }
+
+    [Fact]
+    public async Task GetServiceBreakdown_SetsCacheControlHeader()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/v1/analytics/service-breakdown");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.Public);
+        Assert.Equal(300, response.Headers.CacheControl?.MaxAge?.TotalSeconds);
+    }
+
     // Helper methods
     private async Task<AddressResponse> CreateAddressAsync()
     {

@@ -39,11 +39,9 @@ public class AnalyticsService : IAnalyticsService
         DateTimeOffset? from, 
         DateTimeOffset? to)
     {
-        // Apply defaults
         var fromDate = from ?? DateTimeOffset.UtcNow.AddDays(-30);
         var toDate = to ?? DateTimeOffset.UtcNow;
 
-        // Validate date range
         if (fromDate > toDate)
         {
             throw new ArgumentException("'from' date cannot be after 'to' date");
@@ -91,7 +89,6 @@ public class AnalyticsService : IAnalyticsService
         var exceptions = statusCounts
             .FirstOrDefault(s => s.Status == ParcelStatus.Exception)?.Count ?? 0;
 
-        // Calculate average delivery time
         double averageDeliveryTimeHours = 0;
 
         var deliveredParcels = query
@@ -113,7 +110,6 @@ public class AnalyticsService : IAnalyticsService
                 .Average(p => (p.ActualDeliveryDate!.Value - p.CreatedAt).TotalHours);
         }
 
-        // Calculate on-time percentage
         double onTimePercentage = 0;
 
         if (delivered > 0)
@@ -138,5 +134,91 @@ public class AnalyticsService : IAnalyticsService
             AverageDeliveryTimeHours = Math.Round(averageDeliveryTimeHours, 1),
             OnTimePercentage = onTimePercentage
         };
+    }
+
+    public async Task<List<ExceptionReasonDto>> GetExceptionReasonsAsync(
+        DateTimeOffset? from,
+        DateTimeOffset? to)
+    {
+        var fromDate = from ?? DateTimeOffset.UtcNow.AddDays(-30);
+        var toDate = to ?? DateTimeOffset.UtcNow;
+
+        if (fromDate > toDate)
+        {
+            throw new ArgumentException("'from' date cannot be after 'to' date");
+        }
+
+        // Get exception tracking events with delay reasons
+        var reasons = await _db.TrackingEvents
+            .Where(e => e.EventType == EventType.Exception
+                     && !string.IsNullOrEmpty(e.DelayReason)
+                     && e.Timestamp >= fromDate
+                     && e.Timestamp <= toDate)
+            .GroupBy(e => e.DelayReason)
+            .Select(g => new
+            {
+                Reason = g.Key!,
+                Count = g.Count()
+            })
+            .OrderByDescending(x => x.Count)
+            .ToListAsync();
+
+        if (reasons.Count == 0)
+        {
+            return new List<ExceptionReasonDto>();
+        }
+
+        var totalExceptions = reasons.Sum(r => r.Count);
+
+        return reasons.Select(r => new ExceptionReasonDto
+        {
+            Reason = r.Reason,
+            Count = r.Count,
+            Percentage = Math.Round((double)r.Count / totalExceptions * 100, 1)
+        }).ToList();
+    }
+
+    public async Task<List<ServiceBreakdownDto>> GetServiceBreakdownAsync(
+        DateTimeOffset? from,
+        DateTimeOffset? to)
+    {
+        var fromDate = from ?? DateTimeOffset.UtcNow.AddDays(-30);
+        var toDate = to ?? DateTimeOffset.UtcNow;
+
+        if (fromDate > toDate)
+        {
+            throw new ArgumentException("'from' date cannot be after 'to' date");
+        }
+
+        var query = _db.Parcels
+            .Where(p => p.CreatedAt >= fromDate && p.CreatedAt <= toDate);
+
+        // Group by service type and get counts
+        var serviceGroups = await query
+            .GroupBy(p => p.ServiceType)
+            .Select(g => new
+            {
+                ServiceType = g.Key,
+                Count = g.Count(),
+                DeliveredParcels = g.Where(p => p.Status == ParcelStatus.Delivered
+                                              && p.ActualDeliveryDate != null)
+                                    .Select(p => new
+                                    {
+                                        p.CreatedAt,
+                                        p.ActualDeliveryDate
+                                    })
+                                    .ToList()
+            })
+            .ToListAsync();
+
+        return serviceGroups.Select(g => new ServiceBreakdownDto
+        {
+            ServiceType = g.ServiceType.ToString(),
+            Count = g.Count,
+            AverageDeliveryTimeHours = g.DeliveredParcels.Any()
+                ? Math.Round(g.DeliveredParcels
+                    .Average(p => (p.ActualDeliveryDate!.Value - p.CreatedAt).TotalHours), 1)
+                : 0
+        }).ToList();
     }
 }
