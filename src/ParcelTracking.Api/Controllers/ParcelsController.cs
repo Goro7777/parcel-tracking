@@ -326,7 +326,7 @@ public class ParcelsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CreateDeliveryConfirmation(
+    public async Task<ActionResult<DeliveryConfirmationDto>> CreateDeliveryConfirmation(
         string trackingNumber,
         [FromBody] CreateDeliveryConfirmationRequest request)
     {
@@ -373,7 +373,7 @@ public class ParcelsController : ControllerBase
     [HttpGet("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetDeliveryConfirmation(string trackingNumber)
+    public async Task<ActionResult<DeliveryConfirmationDetailDto>> GetDeliveryConfirmation(string trackingNumber)
     {
         try
         {
