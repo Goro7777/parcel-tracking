@@ -13,7 +13,6 @@ using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Domain.Rules;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
-using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Application.Services;
 

@@ -4,6 +4,7 @@ using ParcelTracking.Application.DTOs.DeliveryConfirmations;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
+using ParcelTracking.Domain.Rules;
 
 namespace ParcelTracking.Application.Services;
 
@@ -36,12 +37,14 @@ public class DeliveryConfirmationService : IDeliveryConfirmationService
                 "Delivery confirmation already exists for this parcel.");
         }
 
-        if (parcel.Status != ParcelStatus.InTransit &&
-            parcel.Status != ParcelStatus.OutForDelivery)
+        if (!ParcelStatusRules.CanTransition(parcel.Status, ParcelStatus.Delivered))
         {
-            throw new InvalidOperationException(
-                $"Cannot confirm delivery. Parcel status is '{parcel.Status}'. " +
-                "Parcel must be in 'InTransit' or 'OutForDelivery' status.");
+            var allowedStatuses = ParcelStatusRules.GetAllowedTransitions(parcel.Status);
+            throw new InvalidParcelStatusException(
+                parcel.Id,
+                parcel.Status,
+                $"Cannot confirm delivery from status '{parcel.Status}'. " +
+                $"Allowed transitions: {string.Join(", ", allowedStatuses)}.");
         }
 
         var confirmation = new DeliveryConfirmation

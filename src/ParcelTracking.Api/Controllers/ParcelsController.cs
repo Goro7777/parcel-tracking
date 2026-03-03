@@ -329,14 +329,16 @@ public class ParcelsController : ControllerBase
     /// <param name="request">Delivery confirmation details including recipient name, location, signature, and timestamp.</param>
     /// <returns>The created delivery confirmation with proof of delivery.</returns>
     /// <response code="201">Delivery confirmation created successfully and parcel ActualDeliveryDate updated.</response>
-    /// <response code="400">Invalid request - delivery date in the future, signature not valid base64, or parcel not in Delivered status.</response>
+    /// <response code="400">Invalid request - delivery date in the future, signature not valid base64, or parcel not eligible for delivery.</response>
     /// <response code="404">Parcel with the given tracking number was not found.</response>
     /// <response code="409">Delivery confirmation already exists for this parcel - duplicates not allowed.</response>
     /// <remarks>
-    /// Only parcels in Delivered status can have delivery confirmations created. The confirmation
-    /// includes who received the parcel, where it was delivered, and optionally a base64-encoded
-    /// signature image. The delivery timestamp cannot be in the future. Each parcel can only have
-    /// one delivery confirmation - attempting to create a duplicate will result in 409 Conflict.
+    /// Creates a delivery confirmation and transitions the parcel to Delivered status. Parcels must be
+    /// in InTransit or OutForDelivery status to confirm delivery. The confirmation includes who received
+    /// the parcel, where it was delivered, and optionally a base64-encoded signature image. The delivery
+    /// timestamp cannot be in the future. Each parcel can only have one delivery confirmation - attempting
+    /// to create a duplicate will result in 409 Conflict. The parcel's ActualDeliveryDate is set to the
+    /// provided delivery timestamp.
     /// </remarks>
     [HttpPost("{trackingNumber}/delivery-confirmation")]
     [ProducesResponseType(typeof(DeliveryConfirmationDto), StatusCodes.Status201Created)]
@@ -371,11 +373,11 @@ public class ParcelsController : ControllerBase
                 title: "Delivery Confirmation Already Exists",
                 statusCode: StatusCodes.Status409Conflict);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidParcelStatusException ex)
         {
             return Problem(
                 detail: ex.Message,
-                title: "Invalid Operation",
+                title: "Invalid Parcel Status",
                 statusCode: StatusCodes.Status400BadRequest);
         }
     }

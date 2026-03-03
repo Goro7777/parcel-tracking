@@ -226,8 +226,8 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var content = await response.Content.ReadAsStringAsync();
-        Assert.Contains("InTransit", content);
-        Assert.Contains("OutForDelivery", content);
+        Assert.Contains("Cannot confirm delivery", content);
+        Assert.Contains("LabelCreated", content);
     }
 
     [Fact]
