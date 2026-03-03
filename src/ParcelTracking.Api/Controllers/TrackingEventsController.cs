@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Asp.Versioning;
 using ParcelTracking.Application.DTOs.TrackingEvents;
@@ -13,6 +14,7 @@ namespace ParcelTracking.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/parcels/{parcelId}/events")]
 [Tags("Tracking Events")]
+[Authorize]
 public class TrackingEventsController : ControllerBase
 {
     private readonly ITrackingEventService _trackingEventService;

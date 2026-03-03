@@ -22,7 +22,7 @@ public class ParcelPatchTests : IClassFixture<CustomWebApplicationFactory>
 
     public ParcelPatchTests(CustomWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
+        _client = factory.CreateAuthenticatedClient();
     }
 
     private async Task<HttpResponseMessage> PatchParcel(int id, params object[] operations)

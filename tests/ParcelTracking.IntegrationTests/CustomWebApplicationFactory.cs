@@ -10,6 +10,7 @@ namespace ParcelTracking.IntegrationTests;
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string TestConnectionString = "Host=localhost;Port=5433;Database=parceltracking_test;Username=parcel;Password=parcel123";
+    public const string TestApiKey = "dev-test-key-12345";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -30,6 +31,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             services.AddDbContext<IParcelTrackingDbContext, ParcelTrackingDbContext>(options =>
                 options.UseNpgsql(TestConnectionString));
         });
+    }
+
+    public HttpClient CreateAuthenticatedClient()
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", TestApiKey);
+        return client;
     }
 
     public async Task InitializeAsync()

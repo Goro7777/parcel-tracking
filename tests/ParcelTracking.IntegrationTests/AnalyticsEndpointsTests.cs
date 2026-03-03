@@ -19,8 +19,7 @@ public class AnalyticsEndpointsTests : IClassFixture<CustomWebApplicationFactory
 
     public AnalyticsEndpointsTests(CustomWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Add("X-Api-Key", "test-api-key-12345");
+        _client = factory.CreateAuthenticatedClient();
     }
 
     [Fact]

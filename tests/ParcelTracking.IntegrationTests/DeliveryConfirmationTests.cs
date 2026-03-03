@@ -21,7 +21,7 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
 
     public DeliveryConfirmationTests(CustomWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
+        _client = factory.CreateAuthenticatedClient();
     }
 
     [Fact]

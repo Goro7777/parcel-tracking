@@ -21,7 +21,7 @@ public class DeliveryExceptionTests : IClassFixture<CustomWebApplicationFactory>
 
     public DeliveryExceptionTests(CustomWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
+        _client = factory.CreateAuthenticatedClient();
     }
 
     #region Exception Reporting Tests

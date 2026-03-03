@@ -20,7 +20,7 @@ public class ParcelRegistrationTests : IClassFixture<CustomWebApplicationFactory
 
     public ParcelRegistrationTests(CustomWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
+        _client = factory.CreateAuthenticatedClient();
     }
 
     [Fact]

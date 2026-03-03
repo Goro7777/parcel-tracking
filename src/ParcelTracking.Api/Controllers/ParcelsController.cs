@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Asp.Versioning;
@@ -21,6 +22,7 @@ namespace ParcelTracking.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Tags("Parcels")]
+[Authorize]
 public class ParcelsController : ControllerBase
 {
     private readonly IParcelService _parcelService;

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Addresses;
@@ -15,6 +16,7 @@ namespace ParcelTracking.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Tags("Addresses")]
+[Authorize]
 public class AddressesController : ControllerBase
 {
     private readonly IAddressService _addressService;
