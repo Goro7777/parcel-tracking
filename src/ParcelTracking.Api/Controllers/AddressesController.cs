@@ -3,6 +3,7 @@ using Asp.Versioning;
 using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Addresses;
+using ParcelTracking.Api.Mappers;
 using ParcelTracking.Domain.Exceptions;
 
 namespace ParcelTracking.Api.Controllers;
@@ -44,7 +45,7 @@ public class AddressesController : ControllerBase
 
         var response = new PagedResult<AddressResponse>
         {
-            Items = result.Items.Select(MapToAddressResponse).ToList(),
+            Items = result.Items.Select(a => a.ToResponse()).ToList(),
             TotalCount = result.TotalCount,
             Page = result.Page,
             PageSize = result.PageSize
@@ -68,7 +69,7 @@ public class AddressesController : ControllerBase
         try
         {
             var address = await _addressService.GetByIdAsync(id);
-            return Ok(MapToAddressResponse(address));
+            return Ok(address.ToResponse());
         }
         catch (AddressNotFoundException ex)
         {
@@ -93,7 +94,7 @@ public class AddressesController : ControllerBase
     {
         var address = await _addressService.CreateAsync(request);
 
-        return CreatedAtAction(nameof(GetById), new { id = address.Id }, MapToAddressResponse(address));
+        return CreatedAtAction(nameof(GetById), new { id = address.Id }, address.ToResponse());
     }
 
     /// <summary>
@@ -114,7 +115,7 @@ public class AddressesController : ControllerBase
         try
         {
             var address = await _addressService.UpdateAsync(id, request);
-            return Ok(MapToAddressResponse(address));
+            return Ok(address.ToResponse());
         }
         catch (AddressNotFoundException ex)
         {
@@ -163,21 +164,5 @@ public class AddressesController : ControllerBase
                 title: "Conflict",
                 statusCode: StatusCodes.Status409Conflict);
         }
-    }
-
-    private static AddressResponse MapToAddressResponse(AddressDto dto)
-    {
-        return new AddressResponse
-        {
-            Id = dto.Id,
-            Street1 = dto.Street1,
-            Street2 = dto.Street2,
-            City = dto.City,
-            State = dto.State,
-            PostalCode = dto.PostalCode,
-            CountryCode = dto.CountryCode,
-            ContactName = dto.ContactName,
-            Phone = dto.Phone
-        };
     }
 }

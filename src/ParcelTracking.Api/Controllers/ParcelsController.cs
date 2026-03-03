@@ -7,6 +7,7 @@ using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
 using ParcelTracking.Api.Responses.Addresses;
+using ParcelTracking.Api.Mappers;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
 using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
@@ -465,29 +466,13 @@ public class ParcelsController : ControllerBase
             Weight = dto.Weight.Value,
             WeightUnit = dto.Weight.Unit,
             Description = dto.Description,
-            ShipperAddress = MapToAddressResponse(dto.ShipperAddress),
-            RecipientAddress = MapToAddressResponse(dto.RecipientAddress),
+            ShipperAddress = dto.ShipperAddress.ToResponse(),
+            RecipientAddress = dto.RecipientAddress.ToResponse(),
             ContentItems = dto.ContentItems.Select(MapToContentItemResponse).ToList(),
             CreatedAt = dto.CreatedAt,
             DeliveredAt = dto.DeliveredAt,
             DaysInTransit = ParcelCalculations.CalculateDaysInTransit(dto.CreatedAt, dto.DeliveredAt),
             IsDelivered = ParcelCalculations.IsDelivered(dto.Status)
-        };
-    }
-
-    private static AddressResponse MapToAddressResponse(AddressDto dto)
-    {
-        return new AddressResponse
-        {
-            Id = dto.Id,
-            Street1 = dto.Street1,
-            Street2 = dto.Street2,
-            City = dto.City,
-            State = dto.State,
-            PostalCode = dto.PostalCode,
-            CountryCode = dto.CountryCode,
-            ContactName = dto.ContactName,
-            Phone = dto.Phone
         };
     }
 

@@ -6,6 +6,7 @@ using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Helpers;
+using ParcelTracking.Application.Mappers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
@@ -706,8 +707,8 @@ public partial class ParcelService : IParcelService
         {
             Id = parcel.Id,
             TrackingNumber = parcel.TrackingNumber,
-            ShipperAddress = MapToAddressDto(parcel.ShipperAddress),
-            RecipientAddress = MapToAddressDto(parcel.RecipientAddress),
+            ShipperAddress = parcel.ShipperAddress.ToDto(),
+            RecipientAddress = parcel.RecipientAddress.ToDto(),
             ServiceType = parcel.ServiceType,
             Status = parcel.Status,
             Description = parcel.Description ?? string.Empty,
@@ -732,25 +733,6 @@ public partial class ParcelService : IParcelService
             EstimatedDeliveryDate = parcel.EstimatedDeliveryDate ?? DateTimeOffset.MinValue,
             DeliveredAt = parcel.ActualDeliveryDate,
             CreatedAt = parcel.CreatedAt
-        };
-    }
-
-    private static AddressDto MapToAddressDto(Address address)
-    {
-        return new AddressDto
-        {
-            Id = address.Id,
-            Street1 = address.Street1,
-            Street2 = address.Street2,
-            City = address.City,
-            State = address.State,
-            PostalCode = address.PostalCode,
-            CountryCode = address.CountryCode,
-            IsResidential = address.IsResidential,
-            ContactName = address.ContactName,
-            CompanyName = address.CompanyName,
-            Phone = address.Phone,
-            Email = address.Email
         };
     }
 

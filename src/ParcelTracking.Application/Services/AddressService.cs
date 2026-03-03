@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Addresses;
+using ParcelTracking.Application.Mappers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Exceptions;
 
@@ -33,7 +34,7 @@ public class AddressService : IAddressService
 
         return new PagedResult<AddressDto>
         {
-            Items = addresses.Select(MapToDto).ToList(),
+            Items = addresses.Select(a => a.ToDto()).ToList(),
             TotalCount = totalCount,
             Page = page,
             PageSize = pageSize
@@ -47,7 +48,7 @@ public class AddressService : IAddressService
         if (address is null)
             throw new AddressNotFoundException(id);
 
-        return MapToDto(address);
+        return address.ToDto();
     }
 
     public async Task<AddressDto> CreateAsync(CreateAddressRequest request)
@@ -74,7 +75,7 @@ public class AddressService : IAddressService
             "Created address {AddressId} for {ContactName} in {City}",
             address.Id, address.ContactName, address.City);
 
-        return MapToDto(address);
+        return address.ToDto();
     }
 
     public async Task<AddressDto> UpdateAsync(int id, UpdateAddressRequest request)
@@ -100,7 +101,7 @@ public class AddressService : IAddressService
 
         _logger.LogInformation("Updated address {AddressId}", address.Id);
 
-        return MapToDto(address);
+        return address.ToDto();
     }
 
     public async Task DeleteAsync(int id)
@@ -125,20 +126,4 @@ public class AddressService : IAddressService
 
         _logger.LogInformation("Deleted address {AddressId}", id);
     }
-
-    private static AddressDto MapToDto(Address address) => new()
-    {
-        Id = address.Id,
-        Street1 = address.Street1,
-        Street2 = address.Street2,
-        City = address.City,
-        State = address.State,
-        PostalCode = address.PostalCode,
-        CountryCode = address.CountryCode,
-        IsResidential = address.IsResidential,
-        ContactName = address.ContactName,
-        CompanyName = address.CompanyName,
-        Phone = address.Phone,
-        Email = address.Email
-    };
 }
