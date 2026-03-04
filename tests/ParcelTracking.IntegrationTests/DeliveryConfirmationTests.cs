@@ -57,8 +57,8 @@ public class DeliveryConfirmationTests : IClassFixture<CustomWebApplicationFacto
     [Fact]
     public async Task CreateDeliveryConfirmation_WithoutSignature_ReturnsCreatedWithoutSignature()
     {
-        // Arrange: Create a parcel in InTransit status
-        var trackingNumber = await CreateParcelInStatusAsync(ParcelStatus.InTransit);
+        // Arrange: Create a parcel in OutForDelivery status
+        var trackingNumber = await CreateParcelInStatusAsync(ParcelStatus.OutForDelivery);
 
         var confirmationRequest = new CreateDeliveryConfirmationRequest
         {
