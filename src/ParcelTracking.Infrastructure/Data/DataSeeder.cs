@@ -54,6 +54,9 @@ public static class DataSeeder
             .RuleFor(p => p.DeclaredValue, f => f.Finance.Amount(10m, 2000m))
             .RuleFor(p => p.Currency, f => "USD")
             .RuleFor(p => p.EstimatedDeliveryDate, f => baseDate.AddDays(f.Random.Int(1, 7)))
+            .RuleFor(p => p.IsTimeSensitive, f => f.Random.Bool(0.4f))
+            .RuleFor(p => p.DeliveryTimePromise, (f, p) => 
+                p.IsTimeSensitive ? new TimeOnly(20, 0) : null)
             .RuleFor(p => p.CreatedAt, f => baseDate.AddDays(-f.Random.Int(1, 30)))
             .RuleFor(p => p.UpdatedAt, (f, p) => p.CreatedAt);
 
