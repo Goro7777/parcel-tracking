@@ -3,6 +3,7 @@ using ParcelTracking.Application.Enums;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
+using ParcelTracking.Infrastructure.Localization;
 
 namespace ParcelTracking.UnitTests.Services;
 

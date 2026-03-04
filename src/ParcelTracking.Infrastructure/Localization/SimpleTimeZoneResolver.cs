@@ -1,6 +1,7 @@
+using ParcelTracking.Application.Services;
 using ParcelTracking.Domain.Entities;
 
-namespace ParcelTracking.Application.Services;
+namespace ParcelTracking.Infrastructure.Localization;
 
 public class SimpleTimeZoneResolver : ITimeZoneResolver
 {

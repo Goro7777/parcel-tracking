@@ -12,6 +12,7 @@ using ParcelTracking.Api.Middleware;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Infrastructure.Data;
+using ParcelTracking.Infrastructure.Localization;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);

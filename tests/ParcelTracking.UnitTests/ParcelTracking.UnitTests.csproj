@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ParcelTracking.Application\ParcelTracking.Application.csproj" />
     <ProjectReference Include="..\..\src\ParcelTracking.Domain\ParcelTracking.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ParcelTracking.Infrastructure\ParcelTracking.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
