@@ -10,4 +10,10 @@ public class EstimatedDeliveryDto
     public DeliveryConfidenceLevel Confidence { get; init; }
     public ServiceType ServiceType { get; init; }
     public bool IsInternational { get; init; }
+
+    // Time-sensitive delivery fields
+    public DateTimeOffset? EarliestDeliveryTime { get; init; }
+    public DateTimeOffset? LatestDeliveryTime { get; init; }
+    public string? DeliveryTimeZoneId { get; init; }
+    public bool IsTimeSensitive { get; init; }
 }

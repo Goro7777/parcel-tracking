@@ -12,7 +12,8 @@ public class DeliveryEstimationServiceTests
 
     public DeliveryEstimationServiceTests()
     {
-        _service = new DeliveryEstimationService();
+        var timeZoneResolver = new SimpleTimeZoneResolver();
+        _service = new DeliveryEstimationService(timeZoneResolver);
     }
 
     private static Parcel CreateTestParcel(
@@ -544,5 +545,121 @@ public class DeliveryEstimationServiceTests
         // Way overdue, but should still return minimum 1 day window
         Assert.Equal(new DateOnly(2025, 1, 21), result.EarliestDelivery);
         Assert.Equal(new DateOnly(2025, 1, 21), result.LatestDelivery);
+    }
+
+    [Fact]
+    public void Calculate_TimeSensitiveParcel_IncludesTimezoneInformation()
+    {
+        // Arrange
+        var parcel = new Parcel
+        {
+            Id = 1,
+            TrackingNumber = "TEST123",
+            ServiceType = ServiceType.Express,
+            Status = ParcelStatus.LabelCreated,
+            CreatedAt = new DateTime(2025, 3, 3), // Monday
+            IsTimeSensitive = true,
+            DeliveryTimePromise = new TimeOnly(20, 0), // 8:00 PM
+            ShipperAddress = new Address
+            {
+                Id = 1,
+                Street1 = "123 Main St",
+                City = "New York",
+                State = "NY",
+                PostalCode = "10001",
+                CountryCode = "US"
+            },
+            RecipientAddress = new Address
+            {
+                Id = 2,
+                Street1 = "456 Oak Ave",
+                City = "Chicago",
+                State = "IL",
+                PostalCode = "60601",
+                CountryCode = "US"
+            }
+        };
+
+        // Act
+        var result = _service.Calculate(parcel);
+
+        // Assert - Basic date calculations
+        Assert.Equal(new DateOnly(2025, 3, 4), result.EarliestDelivery); // Tuesday (1 business day)
+        Assert.Equal(new DateOnly(2025, 3, 5), result.LatestDelivery); // Wednesday (2 business days)
+
+        // Assert - Timezone-specific fields
+        Assert.True(result.IsTimeSensitive);
+        Assert.NotNull(result.EarliestDeliveryTime);
+        Assert.NotNull(result.LatestDeliveryTime);
+        Assert.Equal("America/Chicago", result.DeliveryTimeZoneId);
+
+        // Assert - Verify the time is set correctly
+        Assert.Equal(20, result.EarliestDeliveryTime!.Value.Hour);
+        Assert.Equal(0, result.EarliestDeliveryTime!.Value.Minute);
+        Assert.Equal(20, result.LatestDeliveryTime!.Value.Hour);
+        Assert.Equal(0, result.LatestDeliveryTime!.Value.Minute);
+    }
+
+    [Fact]
+    public void Calculate_NonTimeSensitiveParcel_NoTimezoneInformation()
+    {
+        // Arrange
+        var parcel = CreateTestParcel(
+            serviceType: ServiceType.Standard,
+            shipperCountry: "US",
+            recipientCountry: "US",
+            createdAt: new DateTime(2025, 1, 6));
+
+        // Act
+        var result = _service.Calculate(parcel);
+
+        // Assert
+        Assert.False(result.IsTimeSensitive);
+        Assert.Null(result.EarliestDeliveryTime);
+        Assert.Null(result.LatestDeliveryTime);
+        Assert.Null(result.DeliveryTimeZoneId);
+    }
+
+    [Fact]
+    public void Calculate_TimeSensitiveInternational_UsesRecipientTimezone()
+    {
+        // Arrange
+        var parcel = new Parcel
+        {
+            Id = 1,
+            TrackingNumber = "TEST123",
+            ServiceType = ServiceType.Express,
+            Status = ParcelStatus.LabelCreated,
+            CreatedAt = new DateTime(2025, 3, 3), // Monday
+            IsTimeSensitive = true,
+            DeliveryTimePromise = new TimeOnly(20, 0), // 8:00 PM local time
+            ShipperAddress = new Address
+            {
+                Id = 1,
+                Street1 = "123 Main St",
+                City = "New York",
+                State = "NY",
+                PostalCode = "10001",
+                CountryCode = "US"
+            },
+            RecipientAddress = new Address
+            {
+                Id = 2,
+                Street1 = "10 Downing Street",
+                City = "London",
+                State = "England",
+                PostalCode = "SW1A 2AA",
+                CountryCode = "GB"
+            }
+        };
+
+        // Act
+        var result = _service.Calculate(parcel);
+
+        // Assert
+        Assert.True(result.IsTimeSensitive);
+        Assert.Equal("Europe/London", result.DeliveryTimeZoneId);
+        Assert.NotNull(result.EarliestDeliveryTime);
+        Assert.NotNull(result.LatestDeliveryTime);
     }
 }

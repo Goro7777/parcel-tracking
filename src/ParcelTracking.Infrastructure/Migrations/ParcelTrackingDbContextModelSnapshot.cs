@@ -162,6 +162,9 @@ namespace ParcelTracking.Infrastructure.Migrations
                     b.Property<int>("DeliveryAttempts")
                         .HasColumnType("integer");
 
+                    b.Property<TimeOnly?>("DeliveryTimePromise")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -175,6 +178,9 @@ namespace ParcelTracking.Infrastructure.Migrations
                     b.Property<decimal>("Height")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
+
+                    b.Property<bool>("IsTimeSensitive")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("Length")
                         .HasPrecision(10, 2)

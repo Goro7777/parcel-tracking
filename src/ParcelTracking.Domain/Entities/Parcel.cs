@@ -42,6 +42,10 @@ public class Parcel
     public DateTimeOffset? EstimatedDeliveryDate { get; set; }
     public DateTimeOffset? ActualDeliveryDate { get; set; }
 
+    // Time-sensitive delivery
+    public bool IsTimeSensitive { get; set; }
+    public TimeOnly? DeliveryTimePromise { get; set; }
+
     // Delivery tracking
     public int DeliveryAttempts { get; set; }
 

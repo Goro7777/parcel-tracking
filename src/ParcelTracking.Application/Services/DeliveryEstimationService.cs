@@ -7,6 +7,13 @@ namespace ParcelTracking.Application.Services;
 
 public class DeliveryEstimationService : IDeliveryEstimationService
 {
+    private readonly ITimeZoneResolver _timeZoneResolver;
+
+    public DeliveryEstimationService(ITimeZoneResolver timeZoneResolver)
+    {
+        _timeZoneResolver = timeZoneResolver;
+    }
+
     private record TransitTimeRange(int MinDays, int MaxDays);
 
     private static readonly Dictionary<ServiceType, TransitTimeRange> DomesticTransitTimes = new()
@@ -26,12 +33,33 @@ public class DeliveryEstimationService : IDeliveryEstimationService
         var transitRange = GetTransitTimeRange(parcel.ServiceType, isInternational);
         var startDate = DateOnly.FromDateTime(parcel.CreatedAt.DateTime);
 
-        return new DeliveryEstimateResult
+        var earliest = AddBusinessDays(startDate, transitRange.MinDays);
+        var latest = AddBusinessDays(startDate, transitRange.MaxDays);
+        var confidence = DetermineConfidence(parcel.Status);
+
+        var result = new DeliveryEstimateResult
         {
-            EarliestDelivery = AddBusinessDays(startDate, transitRange.MinDays),
-            LatestDelivery = AddBusinessDays(startDate, transitRange.MaxDays),
-            Confidence = DetermineConfidence(parcel.Status)
+            EarliestDelivery = earliest,
+            LatestDelivery = latest,
+            Confidence = confidence,
+            IsTimeSensitive = parcel.IsTimeSensitive
         };
+
+        // Enrich with timezone-aware times when time-sensitive
+        if (parcel.IsTimeSensitive && parcel.DeliveryTimePromise.HasValue)
+        {
+            var tzId = _timeZoneResolver.GetIanaTimeZone(parcel.RecipientAddress);
+            var tz = TryGetTimeZoneInfo(tzId);
+
+            result = result with
+            {
+                EarliestDeliveryTime = ToLocalOffset(earliest, parcel.DeliveryTimePromise.Value, tz),
+                LatestDeliveryTime = ToLocalOffset(latest, parcel.DeliveryTimePromise.Value, tz),
+                DeliveryTimeZoneId = tzId
+            };
+        }
+
+        return result;
     }
 
     public DeliveryEstimateResult Recalculate(Parcel parcel, DateOnly fromDate)
@@ -44,12 +72,33 @@ public class DeliveryEstimationService : IDeliveryEstimationService
         var remainingMin = Math.Max(1, transitRange.MinDays - elapsed);
         var remainingMax = Math.Max(1, transitRange.MaxDays - elapsed);
 
-        return new DeliveryEstimateResult
+        var earliest = AddBusinessDays(fromDate, remainingMin);
+        var latest = AddBusinessDays(fromDate, remainingMax);
+        var confidence = DetermineConfidence(parcel.Status);
+
+        var result = new DeliveryEstimateResult
         {
-            EarliestDelivery = AddBusinessDays(fromDate, remainingMin),
-            LatestDelivery = AddBusinessDays(fromDate, remainingMax),
-            Confidence = DetermineConfidence(parcel.Status)
+            EarliestDelivery = earliest,
+            LatestDelivery = latest,
+            Confidence = confidence,
+            IsTimeSensitive = parcel.IsTimeSensitive
         };
+
+        // Enrich with timezone-aware times when time-sensitive
+        if (parcel.IsTimeSensitive && parcel.DeliveryTimePromise.HasValue)
+        {
+            var tzId = _timeZoneResolver.GetIanaTimeZone(parcel.RecipientAddress);
+            var tz = TryGetTimeZoneInfo(tzId);
+
+            result = result with
+            {
+                EarliestDeliveryTime = ToLocalOffset(earliest, parcel.DeliveryTimePromise.Value, tz),
+                LatestDeliveryTime = ToLocalOffset(latest, parcel.DeliveryTimePromise.Value, tz),
+                DeliveryTimeZoneId = tzId
+            };
+        }
+
+        return result;
     }
 
     private static bool IsInternational(Parcel parcel) =>
@@ -104,5 +153,84 @@ public class DeliveryEstimationService : IDeliveryEstimationService
                 count++;
         }
         return count;
+    }
+
+    /// <summary>
+    /// Combines a date + local time promise + timezone into a DateTimeOffset.
+    /// Handles DST correctly by resolving the offset for that specific date.
+    /// </summary>
+    private static DateTimeOffset ToLocalOffset(DateOnly date, TimeOnly time, TimeZoneInfo tz)
+    {
+        var year = date.Year;
+        var month = date.Month;
+        var day = date.Day;
+        var hour = time.Hour;
+        var minute = time.Minute;
+        var second = time.Second;
+
+        var local = new DateTime(year, month, day, hour, minute, second);
+        var offset = tz.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset);
+    }
+
+    /// <summary>
+    /// Attempts to get TimeZoneInfo, with fallback for Windows/Linux IANA ID compatibility.
+    /// On Windows, converts IANA IDs to Windows IDs first.
+    /// </summary>
+    private static TimeZoneInfo TryGetTimeZoneInfo(string ianaTimeZoneId)
+    {
+        try
+        {
+            // Try IANA ID first (works on Linux/macOS)
+            return TimeZoneInfo.FindSystemTimeZoneById(ianaTimeZoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            // If IANA fails, try Windows timezone ID (for Windows compatibility)
+            var windowsId = ConvertIanaToWindows(ianaTimeZoneId);
+            if (windowsId != null)
+            {
+                try
+                {
+                    return TimeZoneInfo.FindSystemTimeZoneById(windowsId);
+                }
+                catch
+                {
+                    // Fall through to UTC
+                }
+            }
+
+            return TimeZoneInfo.Utc;
+        }
+        catch (Exception)
+        {
+            return TimeZoneInfo.Utc;
+        }
+    }
+
+    /// <summary>
+    /// Converts IANA timezone IDs to Windows timezone IDs for Windows compatibility.
+    /// Returns null if no mapping exists.
+    /// </summary>
+    private static string? ConvertIanaToWindows(string ianaTimeZoneId)
+    {
+        return ianaTimeZoneId switch
+        {
+            "America/New_York" => "Eastern Standard Time",
+            "America/Chicago" => "Central Standard Time",
+            "America/Denver" => "Mountain Standard Time",
+            "America/Los_Angeles" => "Pacific Standard Time",
+            "America/Toronto" => "Eastern Standard Time",
+            "America/Mexico_City" => "Central Standard Time (Mexico)",
+            "Europe/London" => "GMT Standard Time",
+            "Europe/Paris" => "Romance Standard Time",
+            "Europe/Berlin" => "W. Europe Standard Time",
+            "Asia/Tokyo" => "Tokyo Standard Time",
+            "Asia/Shanghai" => "China Standard Time",
+            "Asia/Kolkata" => "India Standard Time",
+            "Australia/Sydney" => "AUS Eastern Standard Time",
+            "Etc/UTC" => "UTC",
+            _ => null
+        };
     }
 }

@@ -58,6 +58,8 @@ public partial class ParcelService : IParcelService
             DeclaredValue = request.DeclaredValue.Amount,
             Currency = request.DeclaredValue.Currency,
             EstimatedDeliveryDate = null,
+            IsTimeSensitive = true,
+            DeliveryTimePromise = new TimeOnly(20, 0),
             CreatedAt = now,
             UpdatedAt = now,
             ContentItems = request.ContentItems.Select(ci => new ParcelContentItem
@@ -115,11 +117,17 @@ public partial class ParcelService : IParcelService
             .Include(p => p.RecipientAddress)
             .FirstOrDefaultAsync(p => p.Id == parcel.Id);
 
-        // Calculate estimated delivery
+        // Calculate estimated delivery with timezone-aware time
         var estimate = _estimationService.Calculate(savedParcel!);
-        savedParcel!.EstimatedDeliveryDate = new DateTimeOffset(
-            estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue),
-            TimeSpan.Zero);
+
+        // Use timezone-aware time if available, convert to UTC for PostgreSQL compatibility
+        // PostgreSQL timestamp with time zone only accepts UTC offset (0)
+        var estimatedDelivery = estimate.LatestDeliveryTime?.ToUniversalTime()
+            ?? new DateTimeOffset(
+                estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue), 
+                TimeSpan.Zero);
+
+        savedParcel!.EstimatedDeliveryDate = estimatedDelivery;
         savedParcel.UpdatedAt = DateTimeOffset.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -417,7 +425,11 @@ public partial class ParcelService : IParcelService
             LatestDelivery = estimate.LatestDelivery,
             Confidence = estimate.Confidence,
             ServiceType = parcel.ServiceType,
-            IsInternational = isInternational
+            IsInternational = isInternational,
+            EarliestDeliveryTime = estimate.EarliestDeliveryTime,
+            LatestDeliveryTime = estimate.LatestDeliveryTime,
+            DeliveryTimeZoneId = estimate.DeliveryTimeZoneId,
+            IsTimeSensitive = estimate.IsTimeSensitive
         };
     }
 
@@ -439,9 +451,14 @@ public partial class ParcelService : IParcelService
 
         var estimate = _estimationService.Recalculate(parcel, fromDate);
 
-        parcel.EstimatedDeliveryDate = new DateTimeOffset(
-            estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue),
-            TimeSpan.Zero);
+        // Use timezone-aware time if available, convert to UTC for PostgreSQL compatibility
+        // PostgreSQL timestamp with time zone only accepts UTC offset (0)
+        var estimatedDelivery = estimate.LatestDeliveryTime?.ToUniversalTime()
+            ?? new DateTimeOffset(
+                estimate.LatestDelivery.ToDateTime(TimeOnly.MinValue),
+                TimeSpan.Zero);
+
+        parcel.EstimatedDeliveryDate = estimatedDelivery;
         parcel.UpdatedAt = DateTimeOffset.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -457,7 +474,11 @@ public partial class ParcelService : IParcelService
             LatestDelivery = estimate.LatestDelivery,
             Confidence = estimate.Confidence,
             ServiceType = parcel.ServiceType,
-            IsInternational = isInternational
+            IsInternational = isInternational,
+            EarliestDeliveryTime = estimate.EarliestDeliveryTime,
+            LatestDeliveryTime = estimate.LatestDeliveryTime,
+            DeliveryTimeZoneId = estimate.DeliveryTimeZoneId,
+            IsTimeSensitive = estimate.IsTimeSensitive
         };
     }
 

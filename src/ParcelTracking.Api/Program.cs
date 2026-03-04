@@ -36,6 +36,7 @@ builder.Services.AddScoped<ITrackingEventService, TrackingEventService>();
 builder.Services.AddScoped<IDeliveryConfirmationService, DeliveryConfirmationService>();
 builder.Services.AddScoped<IDeliveryEstimationService, DeliveryEstimationService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+builder.Services.AddScoped<ITimeZoneResolver, SimpleTimeZoneResolver>();
 
 // Response Caching
 builder.Services.AddResponseCaching();
