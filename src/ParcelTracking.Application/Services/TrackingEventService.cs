@@ -4,6 +4,7 @@ using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
+using ParcelTracking.Domain.Rules;
 
 namespace ParcelTracking.Application.Services;
 
@@ -34,6 +35,30 @@ public class TrackingEventService : ITrackingEventService
                 $"Event timestamp {request.Timestamp:O} is earlier than the most recent event at {latestEvent.Timestamp:O}. " +
                 "Events must be in chronological order.");
 
+        var newStatus = request.EventType switch
+        {
+            EventType.LabelCreated => ParcelStatus.LabelCreated,
+            EventType.PickedUp => ParcelStatus.PickedUp,
+            EventType.ArrivedAtFacility => ParcelStatus.InTransit,
+            EventType.DepartedFacility => ParcelStatus.InTransit,
+            EventType.InTransit => ParcelStatus.InTransit,
+            EventType.OutForDelivery => ParcelStatus.OutForDelivery,
+            EventType.Delivered => ParcelStatus.Delivered,
+            EventType.DeliveryAttempted => ParcelStatus.OutForDelivery,
+            EventType.Exception => ParcelStatus.Exception,
+            EventType.Returned => ParcelStatus.Returned,
+            _ => parcel.Status
+        };
+
+        if (newStatus != parcel.Status && !ParcelStatusRules.CanTransition(parcel.Status, newStatus))
+        {
+            var allowedStatuses = ParcelStatusRules.GetAllowedTransitions(parcel.Status).ToArray();
+            throw new InvalidStatusTransitionException(
+                parcel.Status,
+                newStatus,
+                allowedStatuses);
+        }
+
         var trackingEvent = new TrackingEvent
         {
             ParcelId = parcelId,
@@ -49,20 +74,7 @@ public class TrackingEventService : ITrackingEventService
 
         _context.TrackingEvents.Add(trackingEvent);
 
-        parcel.Status = request.EventType switch
-        {
-            EventType.LabelCreated => ParcelStatus.LabelCreated,
-            EventType.PickedUp => ParcelStatus.PickedUp,
-            EventType.ArrivedAtFacility => ParcelStatus.InTransit,
-            EventType.DepartedFacility => ParcelStatus.InTransit,
-            EventType.InTransit => ParcelStatus.InTransit,
-            EventType.OutForDelivery => ParcelStatus.OutForDelivery,
-            EventType.Delivered => ParcelStatus.Delivered,
-            EventType.DeliveryAttempted => ParcelStatus.OutForDelivery,
-            EventType.Exception => ParcelStatus.Exception,
-            EventType.Returned => ParcelStatus.Returned,
-            _ => parcel.Status
-        };
+        parcel.Status = newStatus;
 
         await _context.SaveChangesAsync();
 

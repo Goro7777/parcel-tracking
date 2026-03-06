@@ -33,16 +33,19 @@ public class TrackingEventsController : ControllerBase
     /// <response code="201">Tracking event created successfully and added to parcel history.</response>
     /// <response code="400">Invalid event timestamp - cannot be in the future or before parcel creation date.</response>
     /// <response code="404">Parcel with the specified ID was not found in the system.</response>
+    /// <response code="422">Invalid status transition - the event type is not valid for the current parcel status.</response>
     /// <remarks>
     /// Events are used to track parcel movement through the delivery network. The timestamp must be
     /// chronologically valid (not in the future, not before the parcel was created). Location details
     /// (city, state, country) are optional but recommended for tracking accuracy. The event is appended
     /// to the parcel's tracking history and can be retrieved via the Get Event History endpoint.
+    /// The event type must represent a valid status transition from the parcel's current status.
     /// </remarks>
     [HttpPost]
     [ProducesResponseType(typeof(TrackingEventDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<TrackingEventDto>> Create(
         int parcelId,
         CreateTrackingEventRequest request)
@@ -58,6 +61,13 @@ public class TrackingEventsController : ControllerBase
                 detail: ex.Message,
                 title: "Parcel Not Found",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (InvalidStatusTransitionException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Status Transition",
+                statusCode: StatusCodes.Status422UnprocessableEntity);
         }
         catch (InvalidOperationException ex)
         {

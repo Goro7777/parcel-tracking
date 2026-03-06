@@ -180,6 +180,125 @@ public class TrackingEventsEndpointsTests : IClassFixture<CustomWebApplicationFa
         Assert.Equal(ParcelStatus.OutForDelivery, parcel.Status);
     }
 
+    [Fact]
+    public async Task CreateEvent_WithInvalidStatusTransition_ReturnsUnprocessableEntity()
+    {
+        // Arrange: Create a parcel in LabelCreated status
+        var parcelId = await CreateParcelInStatusAsync(ParcelStatus.LabelCreated);
+
+        // Try to create a Delivered event (skipping intermediate states)
+        var eventRequest = new CreateTrackingEventRequest
+        {
+            EventType = EventType.Delivered,
+            Description = "Attempted to deliver without proper progression",
+            Timestamp = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/parcels/{parcelId}/events",
+            eventRequest);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("transition", content, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CreateEvent_WithValidStatusTransition_Succeeds()
+    {
+        // Arrange: Create a parcel in LabelCreated status
+        var parcelId = await CreateParcelInStatusAsync(ParcelStatus.LabelCreated);
+
+        // Create a valid PickedUp event (valid transition from LabelCreated)
+        var eventRequest = new CreateTrackingEventRequest
+        {
+            EventType = EventType.PickedUp,
+            Description = "Package picked up from sender",
+            Timestamp = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/parcels/{parcelId}/events",
+            eventRequest);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var trackingEvent = await response.Content.ReadFromJsonAsync<TrackingEventDto>(JsonOptions);
+        Assert.NotNull(trackingEvent);
+        Assert.Equal(EventType.PickedUp, trackingEvent.EventType);
+
+        // Verify parcel status was updated
+        var parcelResponse = await _client.GetAsync($"/api/v1/parcels/{parcelId}");
+        var parcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
+        Assert.NotNull(parcel);
+        Assert.Equal(ParcelStatus.PickedUp, parcel.Status);
+    }
+
+    [Fact]
+    public async Task CreateEvent_CannotTransitionFromDelivered_ReturnsUnprocessableEntity()
+    {
+        // Arrange: Create a parcel that's already delivered (terminal state)
+        var parcelId = await CreateParcelInStatusAsync(ParcelStatus.Delivered);
+
+        // Try to create an InTransit event after delivery
+        var eventRequest = new CreateTrackingEventRequest
+        {
+            EventType = EventType.InTransit,
+            Description = "Attempted to move delivered parcel",
+            Timestamp = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/parcels/{parcelId}/events",
+            eventRequest);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("transition", content, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CreateEvent_ExceptionEventFromInTransit_Succeeds()
+    {
+        // Arrange: Create a parcel in InTransit status
+        var parcelId = await CreateParcelInStatusAsync(ParcelStatus.InTransit);
+
+        // Create an Exception event (valid transition from InTransit)
+        var eventRequest = new CreateTrackingEventRequest
+        {
+            EventType = EventType.Exception,
+            Description = "Package damaged in transit",
+            DelayReason = "PackageDamage",
+            Timestamp = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/parcels/{parcelId}/events",
+            eventRequest);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var trackingEvent = await response.Content.ReadFromJsonAsync<TrackingEventDto>(JsonOptions);
+        Assert.NotNull(trackingEvent);
+        Assert.Equal(EventType.Exception, trackingEvent.EventType);
+
+        // Verify parcel status was updated to Exception
+        var parcelResponse = await _client.GetAsync($"/api/v1/parcels/{parcelId}");
+        var parcel = await parcelResponse.Content.ReadFromJsonAsync<ParcelDetailResponse>(JsonOptions);
+        Assert.NotNull(parcel);
+        Assert.Equal(ParcelStatus.Exception, parcel.Status);
+    }
+
     #endregion
 
     #region Get Event History Tests
