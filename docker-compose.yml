@@ -1,0 +1,48 @@
+services:
+  # Main database for development
+  postgres-dev:
+    image: postgres:17
+    container_name: parceltracking-dev-db
+    environment:
+      POSTGRES_DB: parceltracking
+      POSTGRES_USER: parcel
+      POSTGRES_PASSWORD: parcel123
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parcel -d parceltracking"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - parceltracking-network
+
+  # Test database for integration tests (ephemeral - no persistent volumes)
+  postgres-test:
+    image: postgres:17
+    container_name: parceltracking-test-db
+    environment:
+      POSTGRES_DB: parceltracking_test
+      POSTGRES_USER: parcel
+      POSTGRES_PASSWORD: parcel123
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parcel -d parceltracking_test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - parceltracking-network
+
+volumes:
+  postgres-dev-data:
+    driver: local
+
+networks:
+  parceltracking-network:
+    driver: bridge

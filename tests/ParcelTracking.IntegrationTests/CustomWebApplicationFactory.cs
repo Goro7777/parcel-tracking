@@ -9,7 +9,7 @@ namespace ParcelTracking.IntegrationTests;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private const string TestConnectionString = "Host=localhost;Port=5433;Database=parceltracking_test;Username=parcel;Password=parcel123";
+    private const string TestConnectionString = "Host=localhost;Port=5434;Database=parceltracking_test;Username=parcel;Password=parcel123";
     public const string TestApiKey = "dev-test-key-12345";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
