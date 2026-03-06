@@ -2,17 +2,19 @@ using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
+using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.DTOs.TrackingEvents;
 using ParcelTracking.Application.Helpers;
-using ParcelTracking.Application.Mappers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Domain.Rules;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
+
+using PagedResultParcels = ParcelTracking.Application.DTOs.Parcels.PagedResult<ParcelTracking.Application.DTOs.Parcels.ParcelDto>;
 
 namespace ParcelTracking.Application.Services;
 
@@ -234,7 +236,7 @@ public partial class ParcelService : IParcelService
         return MapToParcelDto(parcel);
     }
 
-    public async Task<PagedResult<ParcelDto>> SearchParcelsAsync(ParcelSearchParams searchParams)
+    public async Task<PagedResultParcels> SearchParcelsAsync(ParcelSearchParams searchParams)
     {
         searchParams.PageSize = Math.Clamp(searchParams.PageSize, 1, 100);
 
@@ -622,7 +624,7 @@ public partial class ParcelService : IParcelService
         return query;
     }
 
-    private PagedResult<ParcelDto> BuildPagedResult(
+    private PagedResultParcels BuildPagedResult(
         List<Parcel> parcels,
         ParcelSearchParams searchParams,
         int totalCount)
@@ -652,7 +654,7 @@ public partial class ParcelService : IParcelService
             nextCursor = CursorHelper.Encode(sortField, sortValue, lastItem.Id);
         }
 
-        return new PagedResult<ParcelDto>
+        return new DTOs.Parcels.PagedResult<ParcelDto>
         {
             Items = items,
             TotalCount = totalCount,

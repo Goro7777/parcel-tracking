@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelTracking.Application.Data;
 using ParcelTracking.Application.DTOs.Addresses;
-using ParcelTracking.Application.Mappers;
 using ParcelTracking.Domain.Entities;
 using ParcelTracking.Domain.Exceptions;
 

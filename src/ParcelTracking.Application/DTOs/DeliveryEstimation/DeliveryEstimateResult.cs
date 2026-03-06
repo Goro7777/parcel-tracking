@@ -1,5 +1,3 @@
-using ParcelTracking.Application.Enums;
-
 namespace ParcelTracking.Application.DTOs.DeliveryEstimation;
 
 public record DeliveryEstimateResult

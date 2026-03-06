@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
-using ParcelTracking.Application.Enums;
 using ParcelTracking.Domain.Enums;
 using ParcelTracking.Api.Responses.Parcels;
 

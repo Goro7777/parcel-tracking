@@ -1,4 +1,4 @@
-namespace ParcelTracking.Application.Enums;
+namespace ParcelTracking.Application.DTOs.DeliveryEstimation;
 
 public enum DeliveryConfidenceLevel
 {

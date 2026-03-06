@@ -1,9 +1,8 @@
-using ParcelTracking.Application.DTOs.Addresses;
 using ParcelTracking.Domain.Entities;
 
-namespace ParcelTracking.Application.Mappers;
+namespace ParcelTracking.Application.DTOs.Addresses;
 
-public static class AddressMapper
+public static class AddressExtensions
 {
     public static AddressDto ToDto(this Address address) => new()
     {

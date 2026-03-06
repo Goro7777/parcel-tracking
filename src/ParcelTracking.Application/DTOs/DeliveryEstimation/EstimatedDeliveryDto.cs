@@ -1,4 +1,3 @@
-using ParcelTracking.Application.Enums;
 using ParcelTracking.Domain.Enums;
 
 namespace ParcelTracking.Application.DTOs.DeliveryEstimation;
