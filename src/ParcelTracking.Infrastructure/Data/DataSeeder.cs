@@ -15,7 +15,7 @@ public static class DataSeeder
             return; // Already seeded
 
         Randomizer.Seed = new Random(42);
-        var baseDate = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var baseDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
         // 1. Generate 50 addresses (without setting Id - auto-generated)
         var addressFaker = new Faker<Address>()
