@@ -167,10 +167,12 @@ public class ParcelsController : ControllerBase
     /// <param name="patchDoc">JSON Patch document with operations (replace, add, remove).</param>
     /// <returns>The updated parcel.</returns>
     /// <response code="200">Parcel updated successfully.</response>
+    /// <response code="400">Invalid patch operation - attempting to modify a field that is not patchable (only status, description, and serviceType are allowed).</response>
     /// <response code="404">Parcel with the specified ID was not found.</response>
     /// <response code="422">Invalid status transition or parcel is in a terminal state (Delivered/Returned).</response>
     /// <remarks>
     /// Supports updating Status, Description, and ServiceType fields via JSON Patch operations.
+    /// Attempting to patch other fields (weight, dimensions, addresses, tracking number, etc.) will result in 400 Bad Request.
     /// Status transitions must follow the parcel lifecycle rules:
     /// - LabelCreated ? PickedUp ? InTransit ? OutForDelivery ? Delivered
     /// - Exception status can be entered from InTransit or OutForDelivery
@@ -180,6 +182,7 @@ public class ParcelsController : ControllerBase
     [HttpPatch("{id:int}")]
     [Consumes("application/json-patch+json")]
     [ProducesResponseType(typeof(ParcelDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ParcelDetailResponse>> Patch(
@@ -212,6 +215,13 @@ public class ParcelsController : ControllerBase
                 detail: ex.Message,
                 title: "Invalid Status Transition",
                 statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+        catch (ArgumentException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                title: "Invalid Patch Operation",
+                statusCode: StatusCodes.Status400BadRequest);
         }
     }
 

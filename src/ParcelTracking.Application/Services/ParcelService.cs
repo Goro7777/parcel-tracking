@@ -195,7 +195,18 @@ public partial class ParcelService : IParcelService
             ServiceType = parcel.ServiceType
         };
 
-        patchDoc.ApplyTo(patchModel);
+        try
+        {
+            patchDoc.ApplyTo(patchModel);
+        }
+        catch (Exception ex)
+        {
+            throw new ArgumentException(
+                $"Invalid patch operation: {ex.Message}. " +
+                "Only 'status', 'description', and 'serviceType' fields can be patched.",
+                nameof(patchDoc),
+                ex);
+        }
 
         if (patchModel.Status.HasValue)
             parcel.Status = patchModel.Status.Value;
