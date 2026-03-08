@@ -7,11 +7,9 @@ using ParcelTracking.Application.DTOs.DeliveryEstimation;
 using ParcelTracking.Application.DTOs.Parcels;
 using ParcelTracking.Application.Services;
 using ParcelTracking.Api.Responses.Parcels;
-using ParcelTracking.Api.Responses.Addresses;
 using ParcelTracking.Api.Mappers;
 using ParcelTracking.Domain.Exceptions;
 using ParcelTracking.Application.Helpers;
-using AddressDto = ParcelTracking.Application.DTOs.Addresses.AddressDto;
 
 namespace ParcelTracking.Api.Controllers;
 

@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ParcelTracking.Api.Authentication;
-using ParcelTracking.Api.ExceptionHandlers;
 using ParcelTracking.Api.HealthChecks;
 using ParcelTracking.Api.Middleware;
 using ParcelTracking.Application.Data;
